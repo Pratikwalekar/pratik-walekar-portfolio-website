@@ -2,12 +2,237 @@ import type React from "react";
 
 export type ThemeId = string;
 
-export type FontStyle = "sans" | "serif" | "mono";
+export type FontStyle =
+  | "system"
+  | "inter"
+  | "plus-jakarta"
+  | "poppins"
+  | "space-grotesk"
+  | "playfair"
+  | "merriweather"
+  | "jetbrains-mono"
+  | "sans"
+  | "serif"
+  | "mono";
+
+export const SYSTEM_FONT_STACK =
+  'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+export interface FontOption {
+  id: FontStyle;
+  name: string;
+  category: string;
+  description: string;
+  cssFamily: string;
+  googleFamily?: string;
+}
+
+export const FONT_OPTIONS: FontOption[] = [
+  {
+    id: "system",
+    name: "PC System Default",
+    category: "Auto (OS)",
+    description: "Automatically uses your visitor's PC font (Segoe UI, SF Pro, Roboto)",
+    cssFamily: SYSTEM_FONT_STACK
+  },
+  {
+    id: "inter",
+    name: "Inter",
+    category: "Clean Sans",
+    description: "Crisp tech & SaaS standard typography",
+    cssFamily: `"Inter", ${SYSTEM_FONT_STACK}`,
+    googleFamily: "Inter:wght@400;500;600;700;800"
+  },
+  {
+    id: "plus-jakarta",
+    name: "Plus Jakarta Sans",
+    category: "Modern Sans",
+    description: "Geometric startup & studio display headings",
+    cssFamily: `"Plus Jakarta Sans", ${SYSTEM_FONT_STACK}`,
+    googleFamily: "Plus+Jakarta+Sans:wght@400;500;600;700;800"
+  },
+  {
+    id: "poppins",
+    name: "Poppins",
+    category: "Geometric",
+    description: "Friendly, rounded modern letterforms",
+    cssFamily: `"Poppins", ${SYSTEM_FONT_STACK}`,
+    googleFamily: "Poppins:wght@400;500;600;700;800"
+  },
+  {
+    id: "space-grotesk",
+    name: "Space Grotesk",
+    category: "Tech Display",
+    description: "Distinctive futuristic engineering personality",
+    cssFamily: `"Space Grotesk", ${SYSTEM_FONT_STACK}`,
+    googleFamily: "Space+Grotesk:wght@400;500;600;700"
+  },
+  {
+    id: "playfair",
+    name: "Playfair Display",
+    category: "Editorial Serif",
+    description: "Elegant high-contrast creative director serif",
+    cssFamily: '"Playfair Display", Georgia, Cambria, "Times New Roman", serif',
+    googleFamily: "Playfair+Display:wght@500;600;700;800"
+  },
+  {
+    id: "merriweather",
+    name: "Merriweather",
+    category: "Classic Serif",
+    description: "Warm, highly readable publication serif",
+    cssFamily: '"Merriweather", Georgia, Cambria, "Times New Roman", serif',
+    googleFamily: "Merriweather:wght@400;700"
+  },
+  {
+    id: "jetbrains-mono",
+    name: "JetBrains Mono",
+    category: "Monospace",
+    description: "Sharp code-inspired developer monospace",
+    cssFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+    googleFamily: "JetBrains+Mono:wght@400;500;600;700"
+  }
+];
+
+export function resolveFontOption(fontStyle?: FontStyle | string): FontOption {
+  if (!fontStyle || fontStyle === "sans" || fontStyle === "system") {
+    return FONT_OPTIONS[0];
+  }
+  if (fontStyle === "serif") {
+    return {
+      id: "serif",
+      name: "Classic Editorial Serif",
+      category: "Serif",
+      description: "System serif stack",
+      cssFamily: 'Georgia, Cambria, "Times New Roman", Times, serif'
+    };
+  }
+  if (fontStyle === "mono") {
+    return {
+      id: "mono",
+      name: "System Monospace",
+      category: "Monospace",
+      description: "System monospace stack",
+      cssFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+    };
+  }
+  return FONT_OPTIONS.find((f) => f.id === fontStyle) || FONT_OPTIONS[0];
+}
 export type RadiusStyle = "rounded" | "sharp" | "pill";
 export type LoaderStyle = "ring" | "orbit" | "pulse-dots" | "bars" | "square-morph";
 export type HeroBackgroundType = "none" | "image" | "video";
 export type HeroMediaType = "none" | "image" | "video";
 export type HeroLayout = "centered" | "split";
+export type ProjectLayoutStyle =
+  | "spotlight-grid"
+  | "bento"
+  | "editorial-rows"
+  | "grid"
+  | "carousel";
+
+export type NavbarLayout = "classic" | "centered" | "floating-pill" | "minimal";
+export type FooterLayout = "classic-bar" | "multi-column" | "centered-minimal" | "cta-card";
+
+export const NAVBAR_LAYOUT_OPTIONS: {
+  id: NavbarLayout;
+  name: string;
+  tag: string;
+  description: string;
+}[] = [
+  {
+    id: "classic",
+    name: "Classic Header",
+    tag: "Default",
+    description: "Brand on the left, links centered, CTA buttons on the right"
+  },
+  {
+    id: "centered",
+    name: "Centered Studio",
+    tag: "Editorial",
+    description: "Brand showcase centered above a crisp centered navigation strip"
+  },
+  {
+    id: "floating-pill",
+    name: "Floating Glass Dock",
+    tag: "Modern",
+    description: "Detached frosted-glass pill bar floating smoothly over content"
+  },
+  {
+    id: "minimal",
+    name: "Minimal Hamburger",
+    tag: "Ultra Clean",
+    description: "Distraction-free header with brand, CTA, and slide-down menu toggle"
+  }
+];
+
+export const FOOTER_LAYOUT_OPTIONS: {
+  id: FooterLayout;
+  name: string;
+  tag: string;
+  description: string;
+}[] = [
+  {
+    id: "classic-bar",
+    name: "Compact Bar",
+    tag: "Default",
+    description: "Clean single-row bar with copyright left and quick links right"
+  },
+  {
+    id: "multi-column",
+    name: "Studio Columns",
+    tag: "Structured",
+    description: "3-column layout featuring brand summary, navigation links, and actions"
+  },
+  {
+    id: "centered-minimal",
+    name: "Centered Minimal",
+    tag: "Clean",
+    description: "Symmetrical centered brand mark, horizontal links, and copyright below"
+  },
+  {
+    id: "cta-card",
+    name: "Frosted CTA Card",
+    tag: "Premium",
+    description: "Elevated glass card footer with built-in Contact CTA banner and links"
+  }
+];
+
+export const PROJECT_LAYOUT_OPTIONS: {
+  id: ProjectLayoutStyle;
+  name: string;
+  tag: string;
+  description: string;
+}[] = [
+  {
+    id: "spotlight-grid",
+    name: "Spotlight + Cards",
+    tag: "Recommended",
+    description: "Full-width flagship case study hero card on top with balanced project cards below"
+  },
+  {
+    id: "bento",
+    name: "Asymmetric Bento",
+    tag: "Modern",
+    description: "Dynamic wide + compact architectural bento tiles with visual cover overlays"
+  },
+  {
+    id: "editorial-rows",
+    name: "Alternating Case Studies",
+    tag: "Agency",
+    description: "Staggered left/right widescreen media & engineering narrative rows"
+  },
+  {
+    id: "carousel",
+    name: "Horizontal Showcase",
+    tag: "Interactive",
+    description: "Smooth horizontal scroll-snap slider with Prev/Next controls and progress indicator"
+  },
+  {
+    id: "grid",
+    name: "Refined Glass Grid",
+    tag: "Classic",
+    description: "Clean multi-column frosted cards with uniform height and quick actions"
+  }
+];
 
 export const LOADER_OPTIONS: { id: LoaderStyle; name: string; description: string }[] = [
   { id: "ring", name: "Classic Ring", description: "Smooth circular arc spinner" },
@@ -307,8 +532,11 @@ export interface SiteConfig {
     cmsButtonLabel: string;
     footerCopyright: string;
     footerTagline: string;
+    footerLayout: FooterLayout;
   };
   navigation: {
+    layout: NavbarLayout;
+    stickyHeader: boolean;
     showAbout: boolean;
     showProjects: boolean;
     showExperience: boolean;
@@ -353,6 +581,10 @@ export interface SiteConfig {
     featuredBadge: string;
     featuredTitle: string;
     featuredLinkLabel: string;
+    featuredLayout: ProjectLayoutStyle;
+    featuredMaxItems: number;
+    featuredShowTechTags: boolean;
+    featuredShowActionLinks: boolean;
     showSkills: boolean;
     skillsBadge: string;
     skillsTitle: string;
@@ -376,6 +608,10 @@ export interface SiteConfig {
     };
     projects: PageHeaderConfig & {
       searchPlaceholder: string;
+      layoutStyle: ProjectLayoutStyle;
+      gridColumns: 2 | 3;
+      showTechTags: boolean;
+      showQuickActions: boolean;
     };
     experience: PageHeaderConfig;
     education: PageHeaderConfig;
@@ -398,7 +634,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   theme: {
     themeId: "indigo-clean",
     customAccentColor: "",
-    fontStyle: "sans",
+    fontStyle: "system",
     cardRadius: "rounded",
     loaderStyle: "ring",
     pageBackgroundImageUrl: "/themes/windows-bloom-light.svg",
@@ -415,9 +651,12 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     showCmsPortalButton: true,
     cmsButtonLabel: "CMS Portal",
     footerCopyright: "Personal Portfolio",
-    footerTagline: "Powered by Headless CMS"
+    footerTagline: "Powered by Headless CMS",
+    footerLayout: "classic-bar"
   },
   navigation: {
+    layout: "classic",
+    stickyHeader: true,
     showAbout: true,
     showProjects: true,
     showExperience: true,
@@ -468,6 +707,10 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     featuredBadge: "Curated Showcase",
     featuredTitle: "Featured Projects",
     featuredLinkLabel: "View all projects",
+    featuredLayout: "spotlight-grid",
+    featuredMaxItems: 6,
+    featuredShowTechTags: true,
+    featuredShowActionLinks: true,
     showSkills: true,
     skillsBadge: "Technical Stack",
     skillsTitle: "Skills & Expertise",
@@ -498,7 +741,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       title: "Engineering Showcase",
       description:
         "Explore production applications, distributed microservices, and client solutions managed dynamically through the backend CMS.",
-      searchPlaceholder: "Search by project name, summary, or tech stack..."
+      searchPlaceholder: "Search by project name, summary, or tech stack...",
+      layoutStyle: "grid",
+      gridColumns: 3,
+      showTechTags: true,
+      showQuickActions: true
     },
     experience: {
       badge: "Career Journey",
@@ -594,7 +841,7 @@ export function applyThemePresetToConfig(
       ...config.theme,
       themeId: preset.id,
       customAccentColor: "",
-      fontStyle: preset.fontStyle,
+      fontStyle: config.theme.fontStyle || "system",
       cardRadius: preset.cardRadius,
       pageBackgroundImageUrl: preset.wallpaperUrl,
       pageBackgroundOverlay: preset.overlayOpacity,
@@ -656,11 +903,7 @@ export function getThemeCssVariables(
   const accent = hasCustom ? customHex : v.accent;
   const accentHover = hasCustom ? customHex : v.accentHover;
 
-  const fontMap: Record<FontStyle, string> = {
-    sans: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    serif: 'Georgia, Cambria, "Times New Roman", Times, serif',
-    mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
-  };
+  const resolvedFont = resolveFontOption(config.theme.fontStyle);
 
   const cardRadiusMap: Record<RadiusStyle, string> = {
     rounded: "1rem",
@@ -695,6 +938,7 @@ export function getThemeCssVariables(
     "--cta-to": v.ctaTo,
     "--radius-card": cardRadiusMap[config.theme.cardRadius] || "1rem",
     "--radius-btn": btnRadiusMap[config.theme.cardRadius] || "0.75rem",
-    fontFamily: fontMap[config.theme.fontStyle] || fontMap.sans
+    "--portfolio-font": resolvedFont.cssFamily,
+    fontFamily: resolvedFont.cssFamily
   } as React.CSSProperties;
 }

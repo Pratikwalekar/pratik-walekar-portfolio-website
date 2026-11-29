@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth.store";
 import { Button } from "@/components/ui/button";
-import { triggerRouteLoader } from "@/components/ui/navigation-loader";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,26 +14,33 @@ export default function LoginPage() {
   const [email, setEmail] = useState("superadmin@portfolio.com");
   const [password, setPassword] = useState("Admin@123456");
   const [loading, setLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    router.prefetch("/admin");
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
+    setRedirecting(false);
     setError(null);
 
     try {
       const res = await apiClient.post("/auth/login", { email, password });
       const { user, tokens } = res.data.data;
       setAuth(user, tokens.accessToken);
-      triggerRouteLoader();
-      router.push("/admin");
+      setRedirecting(true);
+      router.replace("/admin");
     } catch (err: any) {
       const message =
         err.response?.data?.message ||
         err.response?.data?.error?.details?.[0]?.message ||
         "Login failed. Please check credentials or ensure API server is active.";
       setError(message);
-    } finally {
+      setRedirecting(false);
       setLoading(false);
     }
   };
@@ -92,7 +98,12 @@ export default function LoginPage() {
           />
         </div>
 
-        <Button className="mt-2 w-full py-3" type="submit" loading={loading} loadingText="Authenticating...">
+        <Button
+          className="mt-2 w-full py-3"
+          type="submit"
+          loading={loading}
+          loadingText={redirecting ? "Opening Dashboard..." : "Authenticating..."}
+        >
           Sign In to CMS →
         </Button>
       </form>

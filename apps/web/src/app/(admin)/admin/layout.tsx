@@ -7,7 +7,6 @@ import { Menu, X, ExternalLink, LogOut, Sparkles, ShieldCheck, Copy, Check } fro
 import { useAuthStore } from "@/stores/auth.store";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
-import { ThemeLoader } from "@/components/ui/theme-loader";
 import { PageTransition } from "@/components/ui/page-transition";
 
 interface NavItem {
@@ -47,11 +46,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setMounted(true);
     const localToken = localStorage.getItem("access_token");
     if (!localToken && !token) {
-      router.push("/login");
+      router.replace("/login");
       return;
     }
 
-    if (localToken) {
+    if (localToken && !user) {
       apiClient
         .get("/auth/me")
         .then((res) => {
@@ -61,10 +60,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         })
         .catch(() => {
           logout();
-          router.push("/login");
+          router.replace("/login");
         });
     }
-  }, [token, router, setAuth, logout]);
+  }, [token, user, router, setAuth, logout]);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -102,11 +101,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     )?.label || "Portfolio Studio";
 
   if (!mounted) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-slate-50">
-        <ThemeLoader size="lg" />
-      </div>
-    );
+    return <div className="min-h-screen bg-slate-50" />;
   }
 
   const sidebarContent = (

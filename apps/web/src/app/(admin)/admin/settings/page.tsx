@@ -10,6 +10,7 @@ import {
   applyThemePresetToConfig,
   DEFAULT_SITE_CONFIG,
   FontStyle,
+  FooterLayout,
   getThemeCssVariables,
   getThemePreset,
   HeroBackgroundType,
@@ -19,6 +20,8 @@ import {
   LoaderStyle,
   mapDbThemeToPreset,
   mergeSiteConfig,
+  NavbarLayout,
+  ProjectLayoutStyle,
   RadiusStyle,
   resolveMediaUrl,
   SiteConfig,
@@ -27,6 +30,9 @@ import {
 } from "@/lib/site-config";
 import { MediaPickerField } from "@/components/admin/media-picker-field";
 import { ThemePresetGrid } from "@/components/admin/theme-preset-grid";
+import { ProjectLayoutSelector } from "@/components/admin/project-layout-selector";
+import { FooterLayoutSelector, NavbarLayoutSelector } from "@/components/admin/chrome-layout-selector";
+import { FontSelector } from "@/components/admin/font-selector";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { SmoothLoad, ensureMinDuration } from "@/components/ui/smooth-load";
 import { syncLoaderStyle, syncThemeAccentVars, ThemeLoader } from "@/components/ui/theme-loader";
@@ -226,8 +232,8 @@ export default function AdminSettingsPage() {
               />
             </div>
 
-            {/* Typography, Accent Override & Radius */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Accent Override & Radius */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
                 <label className="block text-xs font-semibold uppercase text-slate-700">
                   Custom Accent Color (Optional)
@@ -279,26 +285,6 @@ export default function AdminSettingsPage() {
 
               <div>
                 <label className="block text-xs font-semibold uppercase text-slate-700">
-                  Typography Style
-                </label>
-                <select
-                  value={config.theme.fontStyle}
-                  onChange={(e) =>
-                    setConfig((prev) => ({
-                      ...prev,
-                      theme: { ...prev.theme, fontStyle: e.target.value as FontStyle }
-                    }))
-                  }
-                  className={inputClass}
-                >
-                  <option value="sans">Modern Sans-Serif</option>
-                  <option value="serif">Editorial Serif</option>
-                  <option value="mono">Developer Monospace</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase text-slate-700">
                   Card & Button Corners
                 </label>
                 <select
@@ -316,6 +302,19 @@ export default function AdminSettingsPage() {
                   <option value="pill">Extra Rounded (Pill)</option>
                 </select>
               </div>
+            </div>
+
+            {/* Portfolio Typography Selector */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm">
+              <FontSelector
+                value={config.theme.fontStyle}
+                onChange={(fontStyle) =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    theme: { ...prev.theme, fontStyle }
+                  }))
+                }
+              />
             </div>
 
             {/* 5 Theme-Colored Loader Styles */}
@@ -674,6 +673,56 @@ export default function AdminSettingsPage() {
                     />
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* Navbar & Footer Structure */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Header & Footer Structure</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Pick the layout structure for your public navigation bar and site footer.
+                  </p>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.navigation.stickyHeader ?? true}
+                    onChange={(e) =>
+                      setConfig((p) => ({
+                        ...p,
+                        navigation: { ...p.navigation, stickyHeader: e.target.checked }
+                      }))
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                  />
+                  <span className="text-xs sm:text-sm font-semibold text-slate-700">
+                    Sticky navbar while scrolling
+                  </span>
+                </label>
+              </div>
+
+              <NavbarLayoutSelector
+                value={(config.navigation.layout || "classic") as NavbarLayout}
+                onChange={(layout) =>
+                  setConfig((p) => ({
+                    ...p,
+                    navigation: { ...p.navigation, layout }
+                  }))
+                }
+              />
+
+              <div className="pt-4 border-t border-slate-100">
+                <FooterLayoutSelector
+                  value={(config.brand.footerLayout || "classic-bar") as FooterLayout}
+                  onChange={(footerLayout) =>
+                    setConfig((p) => ({
+                      ...p,
+                      brand: { ...p.brand, footerLayout }
+                    }))
+                  }
+                />
               </div>
             </div>
           </div>
@@ -1106,6 +1155,98 @@ export default function AdminSettingsPage() {
                   />
                 </div>
               </div>
+
+              <div className="pt-3 border-t border-slate-100 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-slate-500">
+                    Controls the <strong>Home Page</strong> Featured Projects section.
+                  </span>
+                  {config.pages.projects.layoutStyle !== config.homeSections.featuredLayout && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfig((p) => ({
+                          ...p,
+                          pages: {
+                            ...p.pages,
+                            projects: {
+                              ...p.pages.projects,
+                              layoutStyle: p.homeSections.featuredLayout
+                            }
+                          }
+                        }))
+                      }
+                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                    >
+                      Apply same layout to Projects Page too
+                    </button>
+                  )}
+                </div>
+                <ProjectLayoutSelector
+                  label="Featured Projects Structure (5 Layouts)"
+                  value={(config.homeSections.featuredLayout || "spotlight-grid") as ProjectLayoutStyle}
+                  onChange={(featuredLayout) =>
+                    setConfig((p) => ({
+                      ...p,
+                      homeSections: { ...p.homeSections, featuredLayout }
+                    }))
+                  }
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+                  <div>
+                    <label className="block text-xs font-semibold uppercase text-slate-700">
+                      Max Projects on Home
+                    </label>
+                    <select
+                      value={config.homeSections.featuredMaxItems ?? 6}
+                      onChange={(e) =>
+                        setConfig((p) => ({
+                          ...p,
+                          homeSections: { ...p.homeSections, featuredMaxItems: Number(e.target.value) }
+                        }))
+                      }
+                      className={inputClass}
+                    >
+                      <option value={3}>Show up to 3 projects</option>
+                      <option value={4}>Show up to 4 projects</option>
+                      <option value={6}>Show up to 6 projects</option>
+                    </select>
+                  </div>
+
+                  <label className="flex items-center gap-2.5 cursor-pointer pt-4">
+                    <input
+                      type="checkbox"
+                      checked={config.homeSections.featuredShowTechTags ?? true}
+                      onChange={(e) =>
+                        setConfig((p) => ({
+                          ...p,
+                          homeSections: { ...p.homeSections, featuredShowTechTags: e.target.checked }
+                        }))
+                      }
+                      className="h-4 w-4 rounded text-indigo-600"
+                    />
+                    <span className="text-xs sm:text-sm font-semibold text-slate-700">Show Tech Stack Pills</span>
+                  </label>
+
+                  <label className="flex items-center gap-2.5 cursor-pointer pt-4">
+                    <input
+                      type="checkbox"
+                      checked={config.homeSections.featuredShowActionLinks ?? true}
+                      onChange={(e) =>
+                        setConfig((p) => ({
+                          ...p,
+                          homeSections: { ...p.homeSections, featuredShowActionLinks: e.target.checked }
+                        }))
+                      }
+                      className="h-4 w-4 rounded text-indigo-600"
+                    />
+                    <span className="text-xs sm:text-sm font-semibold text-slate-700">
+                      Show Live & Code Quick Links
+                    </span>
+                  </label>
+                </div>
+              </div>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm space-y-5">
@@ -1409,6 +1550,88 @@ export default function AdminSettingsPage() {
                             }
                             className={inputClass}
                           />
+                        </div>
+                      </div>
+                    )}
+
+                    {pageKey === "projects" && (
+                      <div className="space-y-4 pt-3 border-t border-slate-100">
+                        <ProjectLayoutSelector
+                          label="Projects Showcase Page Structure"
+                          value={(config.pages.projects.layoutStyle || "grid") as ProjectLayoutStyle}
+                          onChange={(layoutStyle) =>
+                            setConfig((p) => ({
+                              ...p,
+                              pages: {
+                                ...p.pages,
+                                projects: { ...p.pages.projects, layoutStyle }
+                              }
+                            }))
+                          }
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+                          <div>
+                            <label className="block text-xs font-semibold uppercase text-slate-700">
+                              Grid Density
+                            </label>
+                            <select
+                              value={config.pages.projects.gridColumns ?? 3}
+                              onChange={(e) =>
+                                setConfig((p) => ({
+                                  ...p,
+                                  pages: {
+                                    ...p.pages,
+                                    projects: {
+                                      ...p.pages.projects,
+                                      gridColumns: Number(e.target.value) === 2 ? 2 : 3
+                                    }
+                                  }
+                                }))
+                              }
+                              className={inputClass}
+                            >
+                              <option value={3}>3 Columns (Balanced)</option>
+                              <option value={2}>2 Columns (Spacious)</option>
+                            </select>
+                          </div>
+
+                          <label className="flex items-center gap-2.5 cursor-pointer pt-4">
+                            <input
+                              type="checkbox"
+                              checked={config.pages.projects.showTechTags ?? true}
+                              onChange={(e) =>
+                                setConfig((p) => ({
+                                  ...p,
+                                  pages: {
+                                    ...p.pages,
+                                    projects: { ...p.pages.projects, showTechTags: e.target.checked }
+                                  }
+                                }))
+                              }
+                              className="h-4 w-4 rounded text-indigo-600"
+                            />
+                            <span className="text-xs sm:text-sm font-semibold text-slate-700">Show Tech Stack</span>
+                          </label>
+
+                          <label className="flex items-center gap-2.5 cursor-pointer pt-4">
+                            <input
+                              type="checkbox"
+                              checked={config.pages.projects.showQuickActions ?? true}
+                              onChange={(e) =>
+                                setConfig((p) => ({
+                                  ...p,
+                                  pages: {
+                                    ...p.pages,
+                                    projects: { ...p.pages.projects, showQuickActions: e.target.checked }
+                                  }
+                                }))
+                              }
+                              className="h-4 w-4 rounded text-indigo-600"
+                            />
+                            <span className="text-xs sm:text-sm font-semibold text-slate-700">
+                              Show Live & Code Buttons
+                            </span>
+                          </label>
                         </div>
                       </div>
                     )}

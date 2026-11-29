@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { SmoothLoad } from "@/components/ui/smooth-load";
 import { MediaPickerField } from "@/components/admin/media-picker-field";
-import { triggerRouteLoader } from "@/components/ui/navigation-loader";
 
 export default function EditProjectPage() {
   const router = useRouter();
@@ -81,7 +80,6 @@ export default function EditProjectPage() {
         order: Number(order)
       });
 
-      triggerRouteLoader();
       router.push("/admin/projects");
     } catch (err: any) {
       setError(
@@ -89,7 +87,6 @@ export default function EditProjectPage() {
           err.response?.data?.error?.details?.[0]?.message ||
           "Failed to update project."
       );
-    } finally {
       setSaving(false);
     }
   };

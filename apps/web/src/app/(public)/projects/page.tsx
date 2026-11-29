@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { SectionHeader } from "@/components/portfolio/section-header";
-import { ProjectCard, PublicProject } from "@/components/portfolio/project-card";
+import { PublicProject } from "@/components/portfolio/project-card";
+import { ProjectShowcase } from "@/components/portfolio/project-showcase";
 import { EmptyState, ErrorState, LoadingState } from "@/components/portfolio/state-views";
 import { SmoothLoad } from "@/components/ui/smooth-load";
 import { useSiteConfig } from "@/components/providers/site-config-provider";
@@ -164,17 +165,14 @@ export default function ProjectsPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                {filteredProjects.map((project, idx) => (
-                  <div
-                    key={project.id}
-                    style={{ animationDelay: `${Math.min(idx * 55, 320)}ms` }}
-                    className="animate-fade-up"
-                  >
-                    <ProjectCard project={project} showExternalLinks basePath={basePath} />
-                  </div>
-                ))}
-              </div>
+              <ProjectShowcase
+                projects={filteredProjects}
+                layout={pageCfg.layoutStyle || "grid"}
+                gridColumns={pageCfg.gridColumns || 3}
+                showTechTags={pageCfg.showTechTags ?? true}
+                showExternalLinks={pageCfg.showQuickActions ?? true}
+                basePath={basePath}
+              />
             )
           }
         </SmoothLoad>

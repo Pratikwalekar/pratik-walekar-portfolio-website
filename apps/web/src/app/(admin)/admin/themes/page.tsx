@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CardGridSkeleton } from "@/components/ui/skeleton";
 import { SmoothLoad, ensureMinDuration } from "@/components/ui/smooth-load";
 import { MediaPickerField } from "@/components/admin/media-picker-field";
-import { FontStyle, RadiusStyle, resolveMediaUrl } from "@/lib/site-config";
+import { FONT_OPTIONS, FontStyle, RadiusStyle, resolveMediaUrl } from "@/lib/site-config";
 
 interface DbThemePack {
   id: string;
@@ -40,7 +40,7 @@ export default function AdminThemeStudioPage() {
   const [isDark, setIsDark] = useState(false);
   const [wallpaperUrl, setWallpaperUrl] = useState("/themes/windows-bloom-light.svg");
   const [overlayOpacity, setOverlayOpacity] = useState(40);
-  const [fontStyle, setFontStyle] = useState<FontStyle>("sans");
+  const [fontStyle, setFontStyle] = useState<FontStyle>("system");
   const [cardRadius, setCardRadius] = useState<RadiusStyle>("rounded");
   const [accentColor, setAccentColor] = useState("#7c3aed");
   const [bgPageColor, setBgPageColor] = useState("#f5f3ff");
@@ -283,9 +283,11 @@ export default function AdminThemeStudioPage() {
               onChange={(e) => setFontStyle(e.target.value as FontStyle)}
               className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"
             >
-              <option value="sans">Sans-Serif</option>
-              <option value="serif">Editorial Serif</option>
-              <option value="mono">Monospace</option>
+              {FONT_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.name} ({opt.category})
+                </option>
+              ))}
             </select>
           </div>
 

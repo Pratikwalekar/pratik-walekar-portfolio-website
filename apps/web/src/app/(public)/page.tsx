@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowRight, Mail, Sparkles, Quote } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
-import { ProjectCard, PublicProject } from "@/components/portfolio/project-card";
+import { PublicProject } from "@/components/portfolio/project-card";
+import { ProjectShowcase } from "@/components/portfolio/project-showcase";
 import { EmptyState, ErrorState, LoadingState } from "@/components/portfolio/state-views";
 import { RevealOnScroll } from "@/components/portfolio/reveal";
 import { SmoothLoad } from "@/components/ui/smooth-load";
@@ -292,13 +293,13 @@ export default function HomePage() {
                     ctaHref="/login"
                   />
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                    {featuredProjects.map((project, idx) => (
-                      <RevealOnScroll key={project.id} delayMs={idx * 80}>
-                        <ProjectCard project={project} basePath={basePath} />
-                      </RevealOnScroll>
-                    ))}
-                  </div>
+                  <ProjectShowcase
+                    projects={featuredProjects.slice(0, homeSections.featuredMaxItems || 6)}
+                    layout={homeSections.featuredLayout || "spotlight-grid"}
+                    showTechTags={homeSections.featuredShowTechTags ?? true}
+                    showExternalLinks={homeSections.featuredShowActionLinks ?? true}
+                    basePath={basePath}
+                  />
                 )
               }
             </SmoothLoad>

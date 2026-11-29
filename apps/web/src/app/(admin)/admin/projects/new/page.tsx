@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { MediaPickerField } from "@/components/admin/media-picker-field";
-import { triggerRouteLoader } from "@/components/ui/navigation-loader";
 
 export default function NewProjectPage() {
   const router = useRouter();
@@ -26,6 +25,10 @@ export default function NewProjectPage() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    router.prefetch("/admin/projects");
+  }, [router]);
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
@@ -60,7 +63,6 @@ export default function NewProjectPage() {
         order: Number(order)
       });
 
-      triggerRouteLoader();
       router.push("/admin/projects");
     } catch (err: any) {
       setError(
@@ -68,7 +70,6 @@ export default function NewProjectPage() {
           err.response?.data?.error?.details?.[0]?.message ||
           "Failed to save project. Ensure API server is running."
       );
-    } finally {
       setLoading(false);
     }
   };

@@ -16,6 +16,7 @@ import {
 } from "@/lib/site-config";
 import { Button } from "@/components/ui/button";
 import { syncLoaderStyle, syncThemeAccentVars } from "@/components/ui/theme-loader";
+import { loadPortfolioFont } from "@/lib/font-loader";
 
 export interface PortfolioBundle {
   user: { id: string; name: string; email: string; username?: string | null };
@@ -156,6 +157,7 @@ export function SiteConfigProvider({
 
   useEffect(() => {
     syncLoaderStyle(config.theme.loaderStyle || "ring");
+    loadPortfolioFont(config.theme.fontStyle);
     syncThemeAccentVars(cssVars as Record<string, string>);
     const rootStyle = document.documentElement.style;
     const varEntries = Object.entries(cssVars as Record<string, string>);
@@ -164,7 +166,7 @@ export function SiteConfigProvider({
         rootStyle.setProperty(k, v);
       }
     }
-  }, [config.theme.loaderStyle, cssVars]);
+  }, [config.theme.loaderStyle, config.theme.fontStyle, cssVars]);
 
   if (portfolioIdentifier && notFoundError) {
     return (
