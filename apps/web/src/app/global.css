@@ -83,7 +83,91 @@ body {
     background-color: var(--bg-header);
     border-color: var(--border-color);
     color: var(--text-main);
-    transition: background-color 360ms cubic-bezier(0.16, 1, 0.3, 1), border-color 300ms ease;
+    transition: background-color 360ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 300ms ease,
+      color 300ms ease,
+      box-shadow 360ms cubic-bezier(0.16, 1, 0.3, 1),
+      padding 320ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+      backdrop-filter 320ms ease;
+  }
+
+  .theme-footer {
+    background-color: var(--bg-surface);
+    border-color: var(--border-color);
+    color: var(--text-main);
+    transition: background-color 380ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 300ms ease,
+      color 300ms ease,
+      box-shadow 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .nav-link-smooth {
+    position: relative;
+    transition: color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 240ms ease,
+      box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .nav-link-smooth::after {
+    content: "";
+    position: absolute;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.2rem;
+    height: 2px;
+    border-radius: 9999px;
+    background-color: var(--accent);
+    transform: scaleX(0);
+    transform-origin: center;
+    opacity: 0;
+    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease;
+    pointer-events: none;
+  }
+
+  .nav-link-smooth[data-active="true"]::after,
+  .nav-link-smooth:hover::after {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+
+  .footer-link-smooth {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    transition: color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 220ms ease;
+  }
+
+  .footer-link-smooth::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1.5px;
+    border-radius: 9999px;
+    background-color: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0;
+    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease;
+    pointer-events: none;
+  }
+
+  .footer-link-smooth:hover,
+  .footer-link-smooth:focus-visible {
+    color: var(--accent-text);
+  }
+
+  .footer-link-smooth:hover::after,
+  .footer-link-smooth:focus-visible::after {
+    transform: scaleX(1);
+    opacity: 1;
   }
 
   .theme-border {
@@ -212,6 +296,17 @@ body {
   }
 }
 
+@keyframes footerReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes ambientDrift {
   0% {
     transform: scale(1.02) translate3d(0, 0, 0);
@@ -304,7 +399,15 @@ body {
   }
 
   .animate-slide-down {
-    animation: slideDown 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: slideDown 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-header-enter {
+    animation: slideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-footer-reveal {
+    animation: footerReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .animate-ambient-drift {
@@ -350,6 +453,8 @@ body {
   .animate-page-enter,
   .animate-modal-pop,
   .animate-slide-down,
+  .animate-header-enter,
+  .animate-footer-reveal,
   .animate-ambient-drift,
   .animate-shimmer,
   .animate-loader-reverse,
