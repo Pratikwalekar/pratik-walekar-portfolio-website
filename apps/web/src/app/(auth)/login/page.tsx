@@ -11,8 +11,8 @@ export default function LoginPage() {
   const router = useRouter();
   const setAuth = useAuthStore((s) => s.setAuth);
 
-  const [email, setEmail] = useState("superadmin@portfolio.com");
-  const [password, setPassword] = useState("Admin@123456");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,12 +45,6 @@ export default function LoginPage() {
     }
   };
 
-  const useDefaultCredentials = () => {
-    setEmail("superadmin@portfolio.com");
-    setPassword("Admin@123456");
-    setError(null);
-  };
-
   return (
     <div className="w-full">
       <div className="mb-6 text-center">
@@ -79,8 +73,9 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
             required
-            placeholder="superadmin@portfolio.com"
+            placeholder="you@example.com"
           />
         </div>
 
@@ -93,6 +88,7 @@ export default function LoginPage() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
             required
             placeholder="••••••••"
           />
@@ -108,24 +104,7 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-xs">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold text-slate-800">Default Super Admin</span>
-          <button
-            type="button"
-            onClick={useDefaultCredentials}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline"
-          >
-            Auto-Fill
-          </button>
-        </div>
-        <div className="mt-2 text-slate-600 space-y-0.5">
-          <div><span className="text-slate-500">Email:</span> superadmin@portfolio.com</div>
-          <div><span className="text-slate-500">Password:</span> Admin@123456</div>
-        </div>
-      </div>
-
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-xs">
         <Link href="/" className="font-medium text-slate-600 hover:text-indigo-600 transition-colors">
           ← Back to Portfolio
         </Link>
