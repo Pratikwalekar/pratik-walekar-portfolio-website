@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info:
+  title: Dynamic Portfolio API
+  version: 1.0.0
+  description: REST API for personal portfolio and content management.
+paths:
+  /api/v1/auth/login:
+    post:
+      summary: Authenticate administrative user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Successful login
+  /api/v1/projects:
+    get:
+      summary: Retrieve all published projects
+      responses:
+        '200':
+          description: List of projects
