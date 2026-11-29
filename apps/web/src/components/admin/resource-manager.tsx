@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 
 export interface FieldDef {
   name: string;
@@ -79,7 +81,7 @@ export function ResourceManager({
     setLoading(true);
     setError(null);
     try {
-      const res = await apiClient.get(endpoint);
+      const res = await apiClient.get(`${endpoint}?scope=mine`);
       setItems(res.data?.data || []);
     } catch (err: any) {
       setError(err.response?.data?.message || `Failed to load ${title.toLowerCase()}.`);
@@ -173,7 +175,7 @@ export function ResourceManager({
       </div>
 
       {error && (
-        <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 font-medium">
+        <div className="animate-fade-up mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 font-medium">
           {error}
         </div>
       )}
@@ -182,7 +184,7 @@ export function ResourceManager({
       {formOpen && (
         <form
           onSubmit={handleSubmit}
-          className="mt-6 rounded-2xl border border-indigo-200 bg-white p-5 sm:p-6 shadow-sm space-y-4"
+          className="animate-modal-pop mt-6 rounded-2xl border border-indigo-200 bg-white p-5 sm:p-6 shadow-sm space-y-4"
         >
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <h2 className="text-base font-bold text-slate-900">
@@ -266,8 +268,13 @@ export function ResourceManager({
           </div>
 
           <div className="flex flex-wrap gap-3 pt-3 border-t border-slate-100">
-            <Button type="submit" size="md" disabled={saving}>
-              {saving ? "Saving..." : editingId ? "Save Changes" : "Create Entry"}
+            <Button
+              type="submit"
+              size="md"
+              loading={saving}
+              loadingText="Saving..."
+            >
+              {editingId ? "Save Changes" : "Create Entry"}
             </Button>
             <Button type="button" variant="secondary" size="md" onClick={() => setFormOpen(false)}>
               Cancel
@@ -278,53 +285,53 @@ export function ResourceManager({
 
       {/* List */}
       <div className="mt-6">
-        {loading ? (
-          <div className="py-16 text-center text-slate-500">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent mb-3" />
-            <div className="text-sm">Loading {title.toLowerCase()}...</div>
-          </div>
-        ) : items.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-10 sm:p-14 text-center">
-            <h3 className="text-base font-bold text-slate-800">No entries yet</h3>
-            <p className="mt-1.5 text-sm text-slate-500">Click "Add Entry" above to create your first item.</p>
-          </div>
-        ) : (
-          <div className="grid gap-3">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-bold text-slate-900 text-base break-words">{renderTitle(item)}</h3>
-                    {renderBadges && renderBadges(item)}
-                  </div>
-                  {renderSubtitle && (
-                    <p className="mt-1 text-xs sm:text-sm text-slate-500 break-words">{renderSubtitle(item)}</p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-                  <Button variant="secondary" size="sm" onClick={() => openEdit(item)} className="gap-1">
-                    <Pencil className="h-3.5 w-3.5" />
-                    <span>Edit</span>
-                  </Button>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    disabled={deletingId === item.id}
-                    onClick={() => handleDelete(item.id)}
-                    className="gap-1"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>{deletingId === item.id ? "..." : "Delete"}</span>
-                  </Button>
-                </div>
+        <SmoothLoad loading={loading} fallback={<ListSkeleton count={4} />}>
+          {() =>
+            items.length === 0 ? (
+              <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-10 sm:p-14 text-center">
+                <h3 className="text-base font-bold text-slate-800">No entries yet</h3>
+                <p className="mt-1.5 text-sm text-slate-500">Click "Add Entry" above to create your first item.</p>
               </div>
-            ))}
-          </div>
-        )}
+            ) : (
+              <div className="grid gap-3">
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-bold text-slate-900 text-base break-words">{renderTitle(item)}</h3>
+                        {renderBadges && renderBadges(item)}
+                      </div>
+                      {renderSubtitle && (
+                        <p className="mt-1 text-xs sm:text-sm text-slate-500 break-words">{renderSubtitle(item)}</p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                      <Button variant="secondary" size="sm" onClick={() => openEdit(item)} className="gap-1">
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>Edit</span>
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        loading={deletingId === item.id}
+                        loadingText="Deleting..."
+                        onClick={() => handleDelete(item.id)}
+                        className="gap-1"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          }
+        </SmoothLoad>
       </div>
     </div>
   );

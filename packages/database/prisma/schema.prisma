@@ -9,38 +9,76 @@ generator client {
 
 enum Role {
   SUPER_ADMIN
+  USER
+}
+
+enum UserStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
 }
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  name      String
-  role      Role     @default(SUPER_ADMIN)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  profile   Profile?
+  id              String           @id @default(uuid())
+  email           String           @unique
+  username        String?          @unique
+  password        String
+  name            String
+  role            Role             @default(USER)
+  status          UserStatus       @default(PENDING)
+  siteConfig      Json?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  profile         Profile?
+  projects        Project[]
+  skills          Skill[]
+  experiences     Experience[]
+  educations      Education[]
+  certifications  Certification[]
+  achievements    Achievement[]
+  testimonials    Testimonial[]
+  contactMessages ContactMessage[]
+}
+
+model ThemePack {
+  id             String   @id @default(uuid())
+  slug           String   @unique
+  name           String
+  description    String   @db.Text
+  isDark         Boolean  @default(false)
+  wallpaperUrl   String
+  overlayOpacity Int      @default(42)
+  fontStyle      String   @default("sans")
+  cardRadius     String   @default("rounded")
+  vars           Json
+  isActive       Boolean  @default(true)
+  isSystem       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 model Profile {
-  id          String   @id @default(uuid())
-  userId      String   @unique
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String       @id @default(uuid())
+  userId      String       @unique
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   headline    String
-  bio         String   @db.Text
+  bio         String       @db.Text
   avatarUrl   String?
   resumeUrl   String?
   location    String?
   phone       String?
   socialLinks SocialLink[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 }
 
 model Project {
   id           String   @id @default(uuid())
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   title        String
-  slug         String   @unique
+  slug         String
   tagline      String
   description  String   @db.Text
   thumbnailUrl String
@@ -51,6 +89,8 @@ model Project {
   order        Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@unique([userId, slug])
 }
 
 enum SkillCategory {
@@ -63,6 +103,8 @@ enum SkillCategory {
 
 model Skill {
   id          String        @id @default(uuid())
+  userId      String?
+  user        User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
   name        String
   category    SkillCategory
   proficiency Int           @default(80)
@@ -72,20 +114,24 @@ model Skill {
 }
 
 model Experience {
-  id          String    @id @default(uuid())
-  role        String
-  company     String
-  location    String?
-  startDate   DateTime
-  endDate     DateTime?
-  current     Boolean   @default(false)
-  highlights  Json
-  order       Int       @default(0)
-  createdAt   DateTime  @default(now())
+  id         String    @id @default(uuid())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       String
+  company    String
+  location   String?
+  startDate  DateTime
+  endDate    DateTime?
+  current    Boolean   @default(false)
+  highlights Json
+  order      Int       @default(0)
+  createdAt  DateTime  @default(now())
 }
 
 model Education {
   id          String    @id @default(uuid())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
   institution String
   degree      String
   field       String
@@ -97,18 +143,22 @@ model Education {
 }
 
 model Certification {
-  id          String    @id @default(uuid())
-  title       String
-  issuer      String
-  issueDate   DateTime
-  expiryDate  DateTime?
+  id           String    @id @default(uuid())
+  userId       String?
+  user         User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  issuer       String
+  issueDate    DateTime
+  expiryDate   DateTime?
   credentialId String?
-  url         String?
-  createdAt   DateTime  @default(now())
+  url          String?
+  createdAt    DateTime  @default(now())
 }
 
 model Achievement {
   id          String   @id @default(uuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   title       String
   description String   @db.Text
   date        DateTime
@@ -118,6 +168,8 @@ model Achievement {
 
 model Testimonial {
   id          String   @id @default(uuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   authorName  String
   designation String
   company     String
@@ -129,16 +181,18 @@ model Testimonial {
 }
 
 model SocialLink {
-  id        String   @id @default(uuid())
+  id        String  @id @default(uuid())
   profileId String
-  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
   platform  String
   url       String
-  order     Int      @default(0)
+  order     Int     @default(0)
 }
 
 model ContactMessage {
   id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
   email     String
   subject   String

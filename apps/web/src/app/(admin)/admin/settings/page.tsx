@@ -2,10 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, ExternalLink, Palette, RotateCcw, Save, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Palette, RotateCcw, Save, Plus, Trash2 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth.store";
 import { Button } from "@/components/ui/button";
 import {
+  applyThemePresetToConfig,
   DEFAULT_SITE_CONFIG,
   FontStyle,
   getThemeCssVariables,
@@ -13,12 +15,21 @@ import {
   HeroBackgroundType,
   HeroLayout,
   HeroMediaType,
+  LOADER_OPTIONS,
+  LoaderStyle,
+  mapDbThemeToPreset,
   mergeSiteConfig,
   RadiusStyle,
+  resolveMediaUrl,
   SiteConfig,
-  THEME_PRESETS
+  THEME_PRESETS,
+  ThemePreset
 } from "@/lib/site-config";
 import { MediaPickerField } from "@/components/admin/media-picker-field";
+import { ThemePresetGrid } from "@/components/admin/theme-preset-grid";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { SmoothLoad, ensureMinDuration } from "@/components/ui/smooth-load";
+import { syncLoaderStyle, syncThemeAccentVars, ThemeLoader } from "@/components/ui/theme-loader";
 
 type SettingsTab = "theme" | "brand" | "hero" | "sections" | "pages";
 
@@ -31,24 +42,34 @@ const TABS: { id: SettingsTab; label: string }[] = [
 ];
 
 export default function AdminSettingsPage() {
+  const { user } = useAuthStore();
   const [config, setConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
+  const [themes, setThemes] = useState<ThemePreset[]>(THEME_PRESETS);
   const [activeTab, setActiveTab] = useState<SettingsTab>("theme");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    apiClient
-      .get("/settings")
-      .then((res) => {
-        const list: { key: string; value: any }[] = res.data?.data || [];
-        const siteConfigEntry = list.find((s) => s.key === "site_config")?.value;
-        const legacyGeneral = list.find((s) => s.key === "general")?.value;
-        setConfig(mergeSiteConfig(siteConfigEntry, legacyGeneral));
-      })
-      .catch(() => {
-        setError("Could not load settings from server; showing defaults.");
+    Promise.allSettled([apiClient.get("/settings/my"), apiClient.get("/themes")])
+      .then(([cfgRes, themeRes]) => {
+        if (cfgRes.status === "fulfilled") {
+          const raw = cfgRes.value.data?.data;
+          const merged = mergeSiteConfig(raw);
+          setConfig(merged);
+          syncLoaderStyle(merged.theme.loaderStyle || "ring");
+          const loadedThemes =
+            themeRes.status === "fulfilled" && Array.isArray(themeRes.value.data?.data) && themeRes.value.data.data.length > 0
+              ? themeRes.value.data.data.map(mapDbThemeToPreset)
+              : THEME_PRESETS;
+          syncThemeAccentVars(getThemeCssVariables(merged, loadedThemes) as Record<string, string>);
+        }
+        if (themeRes.status === "fulfilled") {
+          const list = (themeRes.value.data?.data || []).map(mapDbThemeToPreset);
+          if (list.length > 0) setThemes(list);
+        }
       })
       .finally(() => setLoading(false));
   }, []);
@@ -58,10 +79,15 @@ export default function AdminSettingsPage() {
     setSaving(true);
     setError(null);
     setSavedMsg(null);
+    const startedAt = Date.now();
     try {
-      await apiClient.put("/settings", { key: "site_config", value: config });
-      setSavedMsg("Theme & website settings published live!");
+      await apiClient.put("/settings/my", { siteConfig: config });
+      await ensureMinDuration(startedAt);
+      syncLoaderStyle(config.theme.loaderStyle || "ring");
+      syncThemeAccentVars(getThemeCssVariables(config, themes) as Record<string, string>);
+      setSavedMsg("Your theme & website settings are now live!");
     } catch (err: any) {
+      await ensureMinDuration(startedAt);
       setError(err.response?.data?.message || "Failed to save website configuration.");
     } finally {
       setSaving(false);
@@ -70,33 +96,43 @@ export default function AdminSettingsPage() {
 
   const handleResetDefaults = async () => {
     if (!confirm("Reset all themes, labels, and page texts back to default?")) return;
-    setSaving(true);
+    setResetting(true);
     setError(null);
     setSavedMsg(null);
+    const startedAt = Date.now();
     try {
-      await apiClient.delete("/settings/site_config");
+      await apiClient.delete("/settings/my");
+      await ensureMinDuration(startedAt);
       setConfig(DEFAULT_SITE_CONFIG);
+      syncLoaderStyle(DEFAULT_SITE_CONFIG.theme.loaderStyle || "ring");
       setSavedMsg("Reset to default configuration.");
     } catch {
+      await ensureMinDuration(startedAt);
       setConfig(DEFAULT_SITE_CONFIG);
+      syncLoaderStyle(DEFAULT_SITE_CONFIG.theme.loaderStyle || "ring");
       setSavedMsg("Reset local configuration to defaults. Click Save Changes to persist.");
     } finally {
-      setSaving(false);
+      setResetting(false);
     }
   };
 
-  const previewPreset = getThemePreset(config.theme.themeId);
-  const previewCssVars = getThemeCssVariables(config);
+  const myPortfolioHref = user?.id ? `/u/${user.id}` : "/";
+  const previewPreset = getThemePreset(config.theme.themeId, themes);
+  const previewCssVars = getThemeCssVariables(config, themes);
 
   const inputClass =
     "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none";
 
-  if (loading) {
-    return <div className="py-16 text-center text-slate-500 text-sm">Loading CMS configuration...</div>;
-  }
-
   return (
-    <div className="max-w-6xl space-y-6">
+    <SmoothLoad
+      loading={loading}
+      fallback={
+        <div className="max-w-6xl">
+          <ListSkeleton count={4} />
+        </div>
+      }
+    >
+      <div className="max-w-6xl space-y-6">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
@@ -113,33 +149,41 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link href="/" target="_blank">
+          <Link href={myPortfolioHref} target="_blank">
             <Button type="button" variant="secondary" size="sm" className="gap-1.5">
-              <span>Preview Live Site</span>
+              <span>Preview My Portfolio</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </Button>
           </Link>
-          <Button type="button" variant="outline" size="sm" onClick={handleResetDefaults} className="gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleResetDefaults}
+            loading={resetting}
+            loadingText="Resetting..."
+            className="gap-1.5"
+          >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset</span>
           </Button>
-          <Button type="button" size="sm" onClick={() => handleSave()} disabled={saving} className="gap-1.5">
+          <Button type="button" size="sm" onClick={() => handleSave()} loading={saving} loadingText="Publishing..." className="gap-1.5">
             <Save className="h-3.5 w-3.5" />
-            <span>{saving ? "Publishing..." : "Save & Publish"}</span>
+            <span>Save & Publish</span>
           </Button>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 font-medium">
+        <div className="animate-fade-up rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 font-medium">
           {error}
         </div>
       )}
       {savedMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 font-medium flex flex-wrap items-center justify-between gap-2">
+        <div className="animate-fade-up rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 font-medium flex flex-wrap items-center justify-between gap-2">
           <span>{savedMsg}</span>
-          <Link href="/" target="_blank" className="text-xs font-bold underline">
-            Open Live Site ↗
+          <Link href={myPortfolioHref} target="_blank" className="text-xs font-bold underline">
+            Open My Portfolio ↗
           </Link>
         </div>
       )}
@@ -151,10 +195,10 @@ export default function AdminSettingsPage() {
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+            className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
               activeTab === tab.id
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                ? "bg-indigo-600 text-white shadow-sm scale-[1.02]"
+                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 hover:-translate-y-0.5"
             }`}
           >
             {tab.label}
@@ -163,79 +207,23 @@ export default function AdminSettingsPage() {
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
+        <div key={activeTab} className="animate-page-enter space-y-6">
         {/* TAB 1: THEMES & STYLE */}
         {activeTab === "theme" && (
           <div className="space-y-6">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm space-y-5">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Select Website Theme</h2>
+                <h2 className="text-lg font-bold text-slate-900">Select a Windows-Style Theme Pack</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Choose from curated light & dark themes. Clicking Save & Publish updates the entire public portfolio immediately.
+                  Just like Windows Personalization, selecting a theme pack automatically updates your website&apos;s background wallpaper, frosted glass surfaces, accent colors, typography, and corner style together.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {THEME_PRESETS.map((preset) => {
-                  const selected = config.theme.themeId === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() =>
-                        setConfig((prev) => ({
-                          ...prev,
-                          theme: { ...prev.theme, themeId: preset.id }
-                        }))
-                      }
-                      className={`text-left rounded-2xl border-2 p-4 transition-all ${
-                        selected
-                          ? "border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-200"
-                          : "border-slate-200 bg-white hover:border-slate-300"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        <span className="font-bold text-sm text-slate-900">{preset.name}</span>
-                        {selected && (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-white">
-                            <Check className="h-3 w-3" />
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Mini Theme Swatch Bar */}
-                      <div
-                        className="rounded-xl border p-3 mb-3 flex items-center justify-between"
-                        style={{
-                          backgroundColor: preset.preview.page,
-                          borderColor: preset.vars.borderColor
-                        }}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="h-6 w-6 rounded-md border"
-                            style={{
-                              backgroundColor: preset.preview.surface,
-                              borderColor: preset.vars.borderColor
-                            }}
-                          />
-                          <span
-                            className="h-6 w-6 rounded-md"
-                            style={{ backgroundColor: preset.preview.accent }}
-                          />
-                        </div>
-                        <span
-                          className="text-[11px] font-bold"
-                          style={{ color: preset.preview.text }}
-                        >
-                          {preset.isDark ? "Dark" : "Light"}
-                        </span>
-                      </div>
-
-                      <p className="text-xs text-slate-500 leading-relaxed">{preset.description}</p>
-                    </button>
-                  );
-                })}
-              </div>
+              <ThemePresetGrid
+                selectedThemeId={config.theme.themeId}
+                themes={themes}
+                onSelect={(themeId) => setConfig((prev) => applyThemePresetToConfig(prev, themeId, themes))}
+              />
             </div>
 
             {/* Typography, Accent Override & Radius */}
@@ -330,6 +318,48 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
+            {/* 5 Theme-Colored Loader Styles */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm space-y-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Select Spinner Loader Style (5 Types)</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Choose your website&apos;s loading spinner animation. Colors automatically adapt to the active theme.
+                </p>
+              </div>
+
+              <div style={previewCssVars} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {LOADER_OPTIONS.map((opt) => {
+                  const selected = (config.theme.loaderStyle || "ring") === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        syncLoaderStyle(opt.id as LoaderStyle);
+                        setConfig((prev) => ({
+                          ...prev,
+                          theme: { ...prev.theme, loaderStyle: opt.id }
+                        }));
+                      }}
+                      className={`rounded-2xl border-2 p-4 text-center transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:shadow-md flex flex-col items-center gap-3 ${
+                        selected
+                          ? "border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-200 shadow-sm"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      }`}
+                    >
+                      <div className="theme-page theme-border flex h-14 w-full items-center justify-center rounded-xl border">
+                        <ThemeLoader style={opt.id} size="md" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">{opt.name}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{opt.description}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Website Background Picture */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm space-y-5">
               <div>
@@ -389,29 +419,83 @@ export default function AdminSettingsPage() {
 
             {/* Live Theme Preview Box */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-                Live Theme Preview ({previewPreset.name})
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Live Theme & Wallpaper Preview ({previewPreset.name})
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => handleSave()}
+                  loading={saving}
+                  loadingText="Applying..."
+                  className="gap-1.5"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>Apply & Publish Theme</span>
+                </Button>
               </div>
-              <div style={previewCssVars} className="theme-page theme-border border rounded-2xl p-6 transition-all">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <span className="theme-accent-soft inline-block rounded-full border px-3 py-1 text-xs font-semibold">
-                      {config.hero.availabilityText}
-                    </span>
-                    <h3 className="theme-text-main mt-3 text-xl font-extrabold">
-                      {config.hero.headline}
-                    </h3>
-                    <p className="theme-text-muted mt-1 text-xs max-w-lg">
-                      {config.hero.subtitle}
-                    </p>
+              <div
+                style={previewCssVars}
+                className="theme-page theme-border relative overflow-hidden border rounded-2xl transition-all"
+              >
+                {config.theme.pageBackgroundImageUrl && (
+                  <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                    <div
+                      className="animate-ambient-drift absolute inset-0 bg-cover bg-center transition-all duration-500"
+                      style={{
+                        backgroundImage: `url("${resolveMediaUrl(config.theme.pageBackgroundImageUrl)}")`
+                      }}
+                    />
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        backgroundColor: "var(--bg-page)",
+                        opacity: (config.theme.pageBackgroundOverlay ?? 42) / 100
+                      }}
+                    />
                   </div>
-                  <div className="flex gap-2">
-                    <span className="theme-accent-bg theme-btn-radius px-4 py-2 text-xs font-semibold">
-                      {config.hero.primaryCtaLabel}
+                )}
+
+                {/* Mini Preview Navbar */}
+                <div className="theme-header relative z-10 border-b px-5 py-3 flex items-center justify-between backdrop-blur-md">
+                  <div className="flex items-center gap-2">
+                    <span className="theme-accent-bg flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold">
+                      {(config.brand.brandLogoLetter || config.brand.brandName || "P").charAt(0)}
                     </span>
-                    <span className="theme-surface theme-btn-radius border px-4 py-2 text-xs font-semibold">
-                      {config.hero.secondaryCtaLabel}
+                    <span className="theme-text-main text-xs font-bold">
+                      {config.brand.brandName}.
                     </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <span className="theme-accent-soft rounded-md border px-2 py-0.5 font-semibold">Home</span>
+                    <span className="theme-text-muted hidden sm:inline">Projects</span>
+                    <span className="theme-text-muted hidden sm:inline">Contact</span>
+                  </div>
+                </div>
+
+                {/* Mini Preview Hero Card */}
+                <div className="relative z-10 p-5 sm:p-6">
+                  <div className="theme-surface theme-card-interactive border p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="theme-accent-soft inline-block rounded-full border px-3 py-1 text-xs font-semibold">
+                        {config.hero.availabilityText}
+                      </span>
+                      <h3 className="theme-text-main mt-3 text-lg sm:text-xl font-extrabold">
+                        {config.hero.headline}
+                      </h3>
+                      <p className="theme-text-muted mt-1 text-xs max-w-lg">
+                        {config.hero.subtitle}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <span className="theme-accent-bg theme-btn-radius px-4 py-2 text-xs font-semibold">
+                        {config.hero.primaryCtaLabel}
+                      </span>
+                      <span className="theme-surface theme-btn-radius border px-4 py-2 text-xs font-semibold">
+                        {config.hero.secondaryCtaLabel}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1413,14 +1497,16 @@ export default function AdminSettingsPage() {
             </div>
           </div>
         )}
+        </div>
 
         <div className="flex justify-end pt-2">
-          <Button type="submit" size="lg" disabled={saving} className="gap-2">
+          <Button type="submit" size="lg" loading={saving} loadingText="Publishing..." className="gap-2">
             <Save className="h-4 w-4" />
-            <span>{saving ? "Publishing..." : "Save & Publish Changes"}</span>
+            <span>Save & Publish Changes</span>
           </Button>
         </div>
       </form>
     </div>
+    </SmoothLoad>
   );
 }

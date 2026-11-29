@@ -14,7 +14,7 @@ interface ProfileInfo {
 }
 
 export default function ContactPage() {
-  const { config } = useSiteConfig();
+  const { config, portfolioIdentifier, portfolioData } = useSiteConfig();
   const pageCfg = config.pages.contact;
 
   const [profile, setProfile] = useState<ProfileInfo | null>(null);
@@ -28,11 +28,17 @@ export default function ContactPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (portfolioIdentifier) {
+      if (portfolioData) {
+        setProfile(portfolioData.profile || { user: portfolioData.user });
+      }
+      return;
+    }
     apiClient
       .get("/profile")
       .then((res) => setProfile(res.data?.data || null))
       .catch(() => {});
-  }, []);
+  }, [portfolioIdentifier, portfolioData]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +59,8 @@ export default function ContactPage() {
 
     setSubmitting(true);
     try {
-      await apiClient.post("/contact", {
+      const endpoint = portfolioIdentifier ? `/portfolio/${portfolioIdentifier}/contact` : "/contact";
+      await apiClient.post(endpoint, {
         name: name.trim(),
         email: email.trim(),
         subject: subject.trim(),
@@ -217,9 +224,15 @@ export default function ContactPage() {
                   />
                 </div>
 
-                <Button type="submit" size="lg" disabled={submitting} className="w-full sm:w-auto gap-2">
+                <Button
+                  type="submit"
+                  size="lg"
+                  loading={submitting}
+                  loadingText="Sending..."
+                  className="w-full sm:w-auto gap-2"
+                >
                   <Send className="h-4 w-4" />
-                  <span>{submitting ? "Sending..." : pageCfg.submitButtonLabel || "Send Message"}</span>
+                  <span>{pageCfg.submitButtonLabel || "Send Message"}</span>
                 </Button>
               </form>
             )}

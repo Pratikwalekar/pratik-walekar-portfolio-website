@@ -6,10 +6,11 @@ import { apiClient } from "@/lib/api-client";
 import { SectionHeader } from "@/components/portfolio/section-header";
 import { ProjectCard, PublicProject } from "@/components/portfolio/project-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/portfolio/state-views";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 import { useSiteConfig } from "@/components/providers/site-config-provider";
 
 export default function ProjectsPage() {
-  const { config } = useSiteConfig();
+  const { config, portfolioIdentifier, portfolioData, basePath, loading: contextLoading } = useSiteConfig();
   const pageCfg = config.pages.projects;
 
   const [projects, setProjects] = useState<PublicProject[]>([]);
@@ -20,6 +21,17 @@ export default function ProjectsPage() {
   const [featuredOnly, setFeaturedOnly] = useState(false);
 
   const fetchProjects = useCallback(async () => {
+    if (portfolioIdentifier) {
+      if (portfolioData) {
+        setProjects(portfolioData.projects || []);
+        setLoading(false);
+        setError(null);
+      } else if (!contextLoading) {
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
@@ -30,7 +42,7 @@ export default function ProjectsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [portfolioIdentifier, portfolioData, contextLoading]);
 
   useEffect(() => {
     fetchProjects();
@@ -124,40 +136,48 @@ export default function ProjectsPage() {
       )}
 
       <div className="mt-10 sm:mt-12">
-        {loading ? (
-          <LoadingState message="Loading projects from backend API..." />
-        ) : error ? (
-          <ErrorState message={error} onRetry={fetchProjects} />
-        ) : projects.length === 0 ? (
-          <EmptyState
-            title="No projects added yet"
-            description="Projects published through the CMS Admin will appear here in real-time."
-            ctaLabel="Login to CMS to Add Projects"
-            ctaHref="/login"
-          />
-        ) : filteredProjects.length === 0 ? (
-          <div className="theme-surface border p-10 text-center">
-            <h3 className="theme-text-main text-base font-bold">No matching projects</h3>
-            <p className="theme-text-muted mt-1 text-sm">Try clearing your search or tech filter.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setSelectedTech("ALL");
-                setFeaturedOnly(false);
-              }}
-              className="theme-accent-text mt-4 text-xs font-semibold hover:underline"
-            >
-              Reset filters
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {filteredProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} showExternalLinks />
-            ))}
-          </div>
-        )}
+        <SmoothLoad loading={loading} fallback={<LoadingState message="Loading projects from backend API..." />}>
+          {() =>
+            error ? (
+              <ErrorState message={error} onRetry={fetchProjects} />
+            ) : projects.length === 0 ? (
+              <EmptyState
+                title="No projects added yet"
+                description="Projects published through the CMS Admin will appear here in real-time."
+                ctaLabel="Login to CMS to Add Projects"
+                ctaHref="/login"
+              />
+            ) : filteredProjects.length === 0 ? (
+              <div className="theme-surface border p-10 text-center">
+                <h3 className="theme-text-main text-base font-bold">No matching projects</h3>
+                <p className="theme-text-muted mt-1 text-sm">Try clearing your search or tech filter.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setSelectedTech("ALL");
+                    setFeaturedOnly(false);
+                  }}
+                  className="theme-accent-text mt-4 text-xs font-semibold hover:underline"
+                >
+                  Reset filters
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                {filteredProjects.map((project, idx) => (
+                  <div
+                    key={project.id}
+                    style={{ animationDelay: `${Math.min(idx * 55, 320)}ms` }}
+                    className="animate-fade-up"
+                  >
+                    <ProjectCard project={project} showExternalLinks basePath={basePath} />
+                  </div>
+                ))}
+              </div>
+            )
+          }
+        </SmoothLoad>
       </div>
     </div>
   );

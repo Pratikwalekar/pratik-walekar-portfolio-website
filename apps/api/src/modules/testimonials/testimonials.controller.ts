@@ -1,11 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 import { TestimonialService } from "./testimonials.service";
 import { ResponseUtil } from "../../utils/api-response";
+import { resolveTargetUserId } from "../../utils/tenant-scope";
 
 export class TestimonialController {
   static async getAll(req: Request, res: Response, next: NextFunction) {
     try {
-      const items = await TestimonialService.getAll();
+      const userId = await resolveTargetUserId(req);
+      const items = await TestimonialService.getAll(userId);
       return ResponseUtil.success(res, items);
     } catch (err) {
       next(err);
@@ -23,7 +25,7 @@ export class TestimonialController {
 
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const item = await TestimonialService.create(req.body);
+      const item = await TestimonialService.create(req.body, req.user!.id);
       return ResponseUtil.created(res, item);
     } catch (err) {
       next(err);
@@ -32,7 +34,7 @@ export class TestimonialController {
 
   static async update(req: Request, res: Response, next: NextFunction) {
     try {
-      const item = await TestimonialService.update(req.params.id, req.body);
+      const item = await TestimonialService.update(req.params.id, req.body, req.user!.id);
       return ResponseUtil.success(res, item, "Updated successfully");
     } catch (err) {
       next(err);
@@ -41,7 +43,7 @@ export class TestimonialController {
 
   static async delete(req: Request, res: Response, next: NextFunction) {
     try {
-      await TestimonialService.delete(req.params.id);
+      await TestimonialService.delete(req.params.id, req.user!.id);
       return ResponseUtil.success(res, null, "Deleted successfully");
     } catch (err) {
       next(err);

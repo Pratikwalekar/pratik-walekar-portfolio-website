@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth.store";
 import { Button } from "@/components/ui/button";
+import { triggerRouteLoader } from "@/components/ui/navigation-loader";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function LoginPage() {
       const res = await apiClient.post("/auth/login", { email, password });
       const { user, tokens } = res.data.data;
       setAuth(user, tokens.accessToken);
+      triggerRouteLoader();
       router.push("/admin");
     } catch (err: any) {
       const message =
@@ -49,9 +51,9 @@ export default function LoginPage() {
         <span className="inline-block rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 border border-indigo-200">
           Portfolio CMS Portal
         </span>
-        <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">Super Admin Sign In</h2>
+        <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">Sign In to Your Studio</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Manage your portfolio projects, content, and system settings
+          Manage your portfolio content, theme, and unique shareable URL
         </p>
       </div>
 
@@ -90,8 +92,8 @@ export default function LoginPage() {
           />
         </div>
 
-        <Button className="mt-2 w-full py-3" type="submit" disabled={loading}>
-          {loading ? "Authenticating..." : "Sign In to CMS →"}
+        <Button className="mt-2 w-full py-3" type="submit" loading={loading} loadingText="Authenticating...">
+          Sign In to CMS →
         </Button>
       </form>
 
@@ -112,11 +114,14 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="mt-5 flex items-center justify-between text-xs">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <Link href="/" className="font-medium text-slate-600 hover:text-indigo-600 transition-colors">
           ← Back to Portfolio
         </Link>
-        <Link href="/forgot-password" className="font-medium text-indigo-600 hover:text-indigo-700 transition-colors">
+        <Link href="/register" className="font-semibold text-indigo-600 hover:text-indigo-700 transition-colors">
+          Create Account →
+        </Link>
+        <Link href="/forgot-password" className="font-medium text-slate-500 hover:text-indigo-600 transition-colors">
           Forgot password?
         </Link>
       </div>

@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 import { resolveMediaUrl } from "@/lib/site-config";
 
 interface Project {
@@ -31,7 +33,7 @@ export default function AdminProjectsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiClient.get("/projects");
+      const res = await apiClient.get("/projects?scope=mine");
       setProjects(res.data.data || []);
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to load projects from API.");
@@ -83,23 +85,20 @@ export default function AdminProjectsPage() {
 
       {/* Projects List */}
       <div className="mt-8">
-        {loading ? (
-          <div className="p-16 text-center text-slate-500">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent mb-3" />
-            <div>Loading projects from backend API...</div>
-          </div>
-        ) : projects.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-14 text-center">
-            <h3 className="text-lg font-bold text-slate-800">No projects found in database</h3>
-            <p className="mt-2 text-sm text-slate-500 max-w-sm mx-auto">
-              Your portfolio has no projects yet. Click below to publish your first project.
-            </p>
-            <Link href="/admin/projects/new" className="mt-6 inline-block">
-              <Button>Create First Project</Button>
-            </Link>
-          </div>
-        ) : (
-          <div className="grid gap-4">
+        <SmoothLoad loading={loading} fallback={<ListSkeleton count={3} />}>
+          {() =>
+            projects.length === 0 ? (
+              <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-14 text-center">
+                <h3 className="text-lg font-bold text-slate-800">No projects found in database</h3>
+                <p className="mt-2 text-sm text-slate-500 max-w-sm mx-auto">
+                  Your portfolio has no projects yet. Click below to publish your first project.
+                </p>
+                <Link href="/admin/projects/new" className="mt-6 inline-block">
+                  <Button>Create First Project</Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="grid gap-4">
             {projects.map((project) => (
               <div
                 key={project.id}
@@ -157,16 +156,19 @@ export default function AdminProjectsPage() {
                   <Button
                     variant="danger"
                     size="sm"
-                    disabled={deletingId === project.id}
+                    loading={deletingId === project.id}
+                    loadingText="Deleting..."
                     onClick={() => handleDelete(project.id, project.title)}
                   >
-                    {deletingId === project.id ? "Deleting..." : "Delete"}
+                    Delete
                   </Button>
                 </div>
               </div>
             ))}
-          </div>
-        )}
+              </div>
+            )
+          }
+        </SmoothLoad>
       </div>
     </div>
   );

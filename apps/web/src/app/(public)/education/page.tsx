@@ -5,6 +5,7 @@ import { GraduationCap, Calendar, Award } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { SectionHeader } from "@/components/portfolio/section-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/portfolio/state-views";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 import { formatDateRange } from "@/lib/date";
 import { useSiteConfig } from "@/components/providers/site-config-provider";
 
@@ -19,7 +20,7 @@ interface Education {
 }
 
 export default function EducationPage() {
-  const { config } = useSiteConfig();
+  const { config, portfolioIdentifier, portfolioData, loading: contextLoading } = useSiteConfig();
   const pageCfg = config.pages.education;
 
   const [items, setItems] = useState<Education[]>([]);
@@ -27,6 +28,17 @@ export default function EducationPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
+    if (portfolioIdentifier) {
+      if (portfolioData) {
+        setItems(portfolioData.education || []);
+        setLoading(false);
+        setError(null);
+      } else if (!contextLoading) {
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
@@ -37,7 +49,7 @@ export default function EducationPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [portfolioIdentifier, portfolioData, contextLoading]);
 
   useEffect(() => {
     loadData();
@@ -48,21 +60,25 @@ export default function EducationPage() {
       <SectionHeader badge={pageCfg.badge} title={pageCfg.title} description={pageCfg.description} />
 
       <div className="mt-12 sm:mt-16">
-        {loading ? (
-          <LoadingState message="Loading education records..." />
-        ) : error ? (
-          <ErrorState message={error} onRetry={loadData} />
-        ) : items.length === 0 ? (
-          <EmptyState
-            title="No education entries yet"
-            description="Add your academic background through the CMS Admin or AI Resume Import."
-            ctaLabel="Manage Education in CMS"
-            ctaHref="/login"
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-6">
-            {items.map((edu) => (
-              <div key={edu.id} className="theme-surface border p-6 sm:p-7 shadow-sm">
+        <SmoothLoad loading={loading} fallback={<LoadingState message="Loading education records..." />}>
+          {() =>
+            error ? (
+              <ErrorState message={error} onRetry={loadData} />
+            ) : items.length === 0 ? (
+              <EmptyState
+                title="No education entries yet"
+                description="Add your academic background through the CMS Admin or AI Resume Import."
+                ctaLabel="Manage Education in CMS"
+                ctaHref="/login"
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-6">
+            {items.map((edu, idx) => (
+              <div
+                key={edu.id}
+                style={{ animationDelay: `${idx * 70}ms` }}
+                className="animate-fade-up theme-surface theme-card-interactive border p-6 sm:p-7 shadow-sm"
+              >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex items-start gap-4">
                     <div className="theme-accent-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border">
@@ -91,8 +107,10 @@ export default function EducationPage() {
                 </div>
               </div>
             ))}
-          </div>
-        )}
+              </div>
+            )
+          }
+        </SmoothLoad>
       </div>
     </div>
   );

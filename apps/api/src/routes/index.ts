@@ -15,11 +15,17 @@ import dashboardRoutes from "../modules/dashboard/dashboard.routes";
 import settingsRoutes from "../modules/settings/settings.routes";
 import userRoutes from "../modules/user/user.routes";
 import mediaRoutes from "../modules/media/media.routes";
+import adminUsersRoutes from "../modules/admin-users/admin-users.routes";
+import themeRoutes from "../modules/themes/themes.routes";
+import portfolioRoutes from "../modules/portfolio/portfolio.routes";
 
 const apiRouter = Router();
 
 apiRouter.use("/auth", authRoutes);
 apiRouter.use("/user", userRoutes);
+apiRouter.use("/admin/users", adminUsersRoutes);
+apiRouter.use("/themes", themeRoutes);
+apiRouter.use("/portfolio", portfolioRoutes);
 apiRouter.use("/profile", profileRoutes);
 apiRouter.use("/projects", projectRoutes);
 apiRouter.use("/skills", skillRoutes);

@@ -10,22 +10,30 @@ import { resolveMediaUrl } from "@/lib/site-config";
 
 export function PublicNavbar() {
   const pathname = usePathname();
-  const { config } = useSiteConfig();
+  const { config, basePath } = useSiteConfig();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = useMemo(() => {
     const n = config.navigation;
-    const links = [{ label: n.labels.home || "Home", href: "/", show: true }];
-    if (n.showAbout) links.push({ label: n.labels.about || "About", href: "/about", show: true });
-    if (n.showProjects) links.push({ label: n.labels.projects || "Projects", href: "/projects", show: true });
-    if (n.showExperience) links.push({ label: n.labels.experience || "Experience", href: "/experience", show: true });
-    if (n.showEducation) links.push({ label: n.labels.education || "Education", href: "/education", show: true });
+    const links = [{ label: n.labels.home || "Home", href: basePath || "/", isHome: true }];
+    if (n.showAbout) links.push({ label: n.labels.about || "About", href: `${basePath}/about`, isHome: false });
+    if (n.showProjects)
+      links.push({ label: n.labels.projects || "Projects", href: `${basePath}/projects`, isHome: false });
+    if (n.showExperience)
+      links.push({ label: n.labels.experience || "Experience", href: `${basePath}/experience`, isHome: false });
+    if (n.showEducation)
+      links.push({ label: n.labels.education || "Education", href: `${basePath}/education`, isHome: false });
     if (n.showCertifications)
-      links.push({ label: n.labels.certifications || "Certifications", href: "/certifications", show: true });
-    if (n.showResume) links.push({ label: n.labels.resume || "Resume", href: "/resume", show: true });
-    if (n.showContact) links.push({ label: n.labels.contact || "Contact", href: "/contact", show: true });
+      links.push({
+        label: n.labels.certifications || "Certifications",
+        href: `${basePath}/certifications`,
+        isHome: false
+      });
+    if (n.showResume) links.push({ label: n.labels.resume || "Resume", href: `${basePath}/resume`, isHome: false });
+    if (n.showContact)
+      links.push({ label: n.labels.contact || "Contact", href: `${basePath}/contact`, isHome: false });
     return links;
-  }, [config.navigation]);
+  }, [config.navigation, basePath]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -40,15 +48,15 @@ export function PublicNavbar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
-  const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
+  const isActive = (href: string, isHome: boolean) => {
+    if (isHome) return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
     <header className="theme-header sticky top-0 z-50 border-b backdrop-blur-md shadow-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+        <Link href={basePath || "/"} className="flex items-center gap-2.5 group shrink-0">
           {config.brand.brandLogoUrl ? (
             <img
               src={resolveMediaUrl(config.brand.brandLogoUrl)}
@@ -66,18 +74,17 @@ export function PublicNavbar() {
           </span>
         </Link>
 
-        {/* Desktop Nav */}
         <nav className="hidden lg:flex items-center gap-1 text-sm font-medium">
           {navLinks.map((link) => {
-            const active = isActive(link.href);
+            const active = isActive(link.href, link.isHome);
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-lg px-3 py-1.5 transition-colors whitespace-nowrap ${
+                className={`rounded-lg px-3 py-1.5 transition-all duration-200 whitespace-nowrap ${
                   active
-                    ? "theme-accent-soft border font-semibold"
-                    : "theme-text-muted hover:opacity-80"
+                    ? "theme-accent-soft border font-semibold shadow-xs"
+                    : "theme-text-muted hover:bg-[var(--accent-soft)]/50 hover:text-[var(--text-main)]"
                 }`}
               >
                 {link.label}
@@ -87,6 +94,13 @@ export function PublicNavbar() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          {!basePath && config.brand.showCmsPortalButton && (
+            <Link href="/register" className="hidden md:inline-flex">
+              <Button variant="primary" size="sm" className="whitespace-nowrap">
+                Create Portfolio
+              </Button>
+            </Link>
+          )}
           {config.brand.showCmsPortalButton && (
             <Link href="/login" className="hidden sm:inline-flex">
               <Button variant="secondary" size="sm" className="gap-1.5 whitespace-nowrap">
@@ -108,12 +122,11 @@ export function PublicNavbar() {
         </div>
       </div>
 
-      {/* Mobile & Tablet Drawer */}
       {mobileOpen && (
-        <div className="theme-surface lg:hidden border-t">
+        <div className="theme-surface animate-slide-down lg:hidden border-t rounded-none">
           <nav className="mx-auto max-w-6xl px-4 py-4 flex flex-col gap-1">
             {navLinks.map((link) => {
-              const active = isActive(link.href);
+              const active = isActive(link.href, link.isHome);
               return (
                 <Link
                   key={link.href}

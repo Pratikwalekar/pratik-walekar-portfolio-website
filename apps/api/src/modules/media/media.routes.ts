@@ -3,7 +3,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { authenticate } from "../../middleware/authenticate";
-import { requireSuperAdmin } from "../../middleware/authorize";
+import { requireApprovedUser } from "../../middleware/authorize";
 import { ResponseUtil } from "../../utils/api-response";
 import { ApiError } from "../../utils/api-error";
 import { HttpStatus } from "../../constants/http-status";
@@ -73,7 +73,7 @@ const upload = multer({
 
 const router = Router();
 
-router.get("/", authenticate, requireSuperAdmin, async (req, res, next) => {
+router.get("/", authenticate, requireApprovedUser, async (req, res, next) => {
   try {
     ensureUploadDirs();
     const readDirItems = (dir: string, folder: "images" | "videos", mediaType: "image" | "video") => {
@@ -109,7 +109,7 @@ router.get("/", authenticate, requireSuperAdmin, async (req, res, next) => {
 router.post(
   "/upload",
   authenticate,
-  requireSuperAdmin,
+  requireApprovedUser,
   (req: Request, res: Response, next: NextFunction) => {
     upload.single("file")(req, res, (err: any) => {
       if (err) {
@@ -150,7 +150,7 @@ router.post(
   }
 );
 
-router.delete("/:folder/:filename", authenticate, requireSuperAdmin, async (req, res, next) => {
+router.delete("/:folder/:filename", authenticate, requireApprovedUser, async (req, res, next) => {
   try {
     const { folder, filename } = req.params;
     if (folder !== "images" && folder !== "videos") {

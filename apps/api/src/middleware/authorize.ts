@@ -16,10 +16,25 @@ export const requireSuperAdmin = (req: Request, res: Response, next: NextFunctio
   next();
 };
 
+export const requireApprovedUser = (req: Request, res: Response, next: NextFunction) => {
+  if (!req.user || req.user.status !== "APPROVED") {
+    return next(
+      new ApiError(
+        HttpStatus.FORBIDDEN,
+        "Access denied: Account must be approved by the Super Admin.",
+        ErrorCode.FORBIDDEN
+      )
+    );
+  }
+  next();
+};
+
 export const authorize = (roles: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user || !roles.includes(req.user.role)) {
-      return next(new ApiError(HttpStatus.FORBIDDEN, "Access denied: insufficient permissions", ErrorCode.FORBIDDEN));
+      return next(
+        new ApiError(HttpStatus.FORBIDDEN, "Access denied: insufficient permissions", ErrorCode.FORBIDDEN)
+      );
     }
     next();
   };

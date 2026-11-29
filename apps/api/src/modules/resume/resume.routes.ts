@@ -2,7 +2,7 @@ import { Router } from "express";
 import multer from "multer";
 import { ResumeController } from "./resume.controller";
 import { authenticate } from "../../middleware/authenticate";
-import { requireSuperAdmin } from "../../middleware/authorize";
+import { requireApprovedUser } from "../../middleware/authorize";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -14,11 +14,11 @@ const router = Router();
 // Public info
 router.get("/info", ResumeController.getInfo);
 
-// Protected Super Admin AI Resume routes
+// Protected AI Resume routes (available to any approved user)
 router.post(
   "/parse",
   authenticate,
-  requireSuperAdmin,
+  requireApprovedUser,
   upload.single("resume"),
   ResumeController.parse
 );
@@ -26,7 +26,7 @@ router.post(
 router.post(
   "/apply",
   authenticate,
-  requireSuperAdmin,
+  requireApprovedUser,
   ResumeController.apply
 );
 

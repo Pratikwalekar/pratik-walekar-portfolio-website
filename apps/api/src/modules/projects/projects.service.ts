@@ -1,25 +1,37 @@
 import { prisma } from "@portfolio/database";
 import { ProjectInput, UpdateProjectInput } from "@portfolio/validations";
+import { assertRecordOwnership } from "../../utils/tenant-scope";
 
 export class ProjectService {
-  static async getAll(featuredOnly = false) {
+  static async getAll(featuredOnly = false, userId?: string) {
     return prisma.project.findMany({
-      where: featuredOnly ? { featured: true } : undefined,
+      where: {
+        ...(userId && { userId }),
+        ...(featuredOnly && { featured: true })
+      },
       orderBy: [{ featured: "desc" }, { order: "asc" }, { createdAt: "desc" }]
     });
   }
 
-  static async getBySlug(slug: string) {
-    return prisma.project.findUnique({ where: { slug } });
+  static async getBySlug(slug: string, userId?: string) {
+    return prisma.project.findFirst({
+      where: {
+        slug,
+        ...(userId && { userId })
+      }
+    });
   }
 
-  static async getById(id: string) {
-    return prisma.project.findUnique({ where: { id } });
+  static async getById(id: string, userId?: string) {
+    const project = await prisma.project.findUnique({ where: { id } });
+    if (userId) assertRecordOwnership(project, userId);
+    return project;
   }
 
-  static async create(data: ProjectInput) {
+  static async create(data: ProjectInput, userId: string) {
     return prisma.project.create({
       data: {
+        userId,
         title: data.title,
         slug: data.slug,
         tagline: data.tagline,
@@ -34,7 +46,10 @@ export class ProjectService {
     });
   }
 
-  static async update(id: string, data: UpdateProjectInput) {
+  static async update(id: string, data: UpdateProjectInput, userId: string) {
+    const existing = await prisma.project.findUnique({ where: { id } });
+    assertRecordOwnership(existing, userId);
+
     return prisma.project.update({
       where: { id },
       data: {
@@ -52,7 +67,9 @@ export class ProjectService {
     });
   }
 
-  static async delete(id: string) {
+  static async delete(id: string, userId: string) {
+    const existing = await prisma.project.findUnique({ where: { id } });
+    assertRecordOwnership(existing, userId);
     return prisma.project.delete({ where: { id } });
   }
 }

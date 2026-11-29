@@ -6,7 +6,9 @@ import { useParams } from "next/navigation";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/portfolio/state-views";
-import { resolveMediaUrl } from "@/lib/site-config";
+import { SmoothLoad } from "@/components/ui/smooth-load";
+import { useSiteConfig } from "@/components/providers/site-config-provider";
+import { resolveMediaUrl, scopePortfolioHref } from "@/lib/site-config";
 
 interface Project {
   id: string;
@@ -25,6 +27,7 @@ interface Project {
 export default function ProjectDetailPage() {
   const params = useParams();
   const slug = params?.slug as string;
+  const { portfolioIdentifier, basePath } = useSiteConfig();
 
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,7 +38,10 @@ export default function ProjectDetailPage() {
 
     const fetchProject = async () => {
       try {
-        const res = await apiClient.get(`/projects/slug/${slug}`);
+        const url = portfolioIdentifier
+          ? `/portfolio/${portfolioIdentifier}/projects/${slug}`
+          : `/projects/slug/${slug}`;
+        const res = await apiClient.get(url);
         setProject(res.data.data);
       } catch (err: any) {
         setError(err.response?.data?.message || "Project not found.");
@@ -45,33 +51,31 @@ export default function ProjectDetailPage() {
     };
 
     fetchProject();
-  }, [slug]);
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-24">
-        <LoadingState message="Loading project details..." />
-      </div>
-    );
-  }
-
-  if (error || !project) {
-    return (
-      <div className="mx-auto max-w-md px-4 sm:px-6 py-24 text-center">
-        <h2 className="theme-text-main text-2xl font-bold">Project Not Found</h2>
-        <p className="theme-text-muted mt-2 text-sm">
-          The requested project might have been removed or unpublished.
-        </p>
-        <Link href="/projects" className="mt-6 inline-block">
-          <Button variant="outline">← Back to All Projects</Button>
-        </Link>
-      </div>
-    );
-  }
+  }, [slug, portfolioIdentifier]);
 
   return (
-    <article className="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-16">
-      <Link href="/projects" className="theme-text-muted text-xs font-medium inline-block hover:underline">
+    <SmoothLoad
+      loading={loading}
+      fallback={
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-24">
+          <LoadingState message="Loading project details..." />
+        </div>
+      }
+    >
+      {() =>
+        error || !project ? (
+          <div className="mx-auto max-w-md px-4 sm:px-6 py-24 text-center">
+            <h2 className="theme-text-main text-2xl font-bold">Project Not Found</h2>
+            <p className="theme-text-muted mt-2 text-sm">
+              The requested project might have been removed or unpublished.
+            </p>
+            <Link href={scopePortfolioHref(basePath, "/projects")} className="mt-6 inline-block">
+              <Button variant="outline">← Back to All Projects</Button>
+            </Link>
+          </div>
+        ) : (
+          <article className="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-16">
+      <Link href={scopePortfolioHref(basePath, "/projects")} className="theme-text-muted text-xs font-medium inline-block hover:underline">
         ← Back to Projects Showcase
       </Link>
 
@@ -142,5 +146,8 @@ export default function ProjectDetailPage() {
         </div>
       </section>
     </article>
+        )
+      }
+    </SmoothLoad>
   );
 }

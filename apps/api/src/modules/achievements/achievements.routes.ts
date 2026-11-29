@@ -1,14 +1,15 @@
 import { Router } from "express";
 import { AchievementController } from "./achievements.controller";
 import { authenticate } from "../../middleware/authenticate";
-import { requireSuperAdmin } from "../../middleware/authorize";
+import { requireApprovedUser } from "../../middleware/authorize";
+import { optionalAuthenticate } from "../../utils/tenant-scope";
 
 const router = Router();
 
-router.get("/", AchievementController.getAll);
+router.get("/", optionalAuthenticate, AchievementController.getAll);
 router.get("/:id", AchievementController.getById);
-router.post("/", authenticate, requireSuperAdmin, AchievementController.create);
-router.put("/:id", authenticate, requireSuperAdmin, AchievementController.update);
-router.delete("/:id", authenticate, requireSuperAdmin, AchievementController.delete);
+router.post("/", authenticate, requireApprovedUser, AchievementController.create);
+router.put("/:id", authenticate, requireApprovedUser, AchievementController.update);
+router.delete("/:id", authenticate, requireApprovedUser, AchievementController.delete);
 
 export default router;

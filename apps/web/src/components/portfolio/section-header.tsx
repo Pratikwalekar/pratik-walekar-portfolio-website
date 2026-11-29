@@ -10,7 +10,7 @@ interface SectionHeaderProps {
 export function SectionHeader({ badge, title, description, align = "center" }: SectionHeaderProps) {
   const isCenter = align === "center";
   return (
-    <div className={isCenter ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
+    <div className={`${isCenter ? "mx-auto max-w-2xl text-center" : "max-w-2xl"} animate-fade-up`}>
       <span className="theme-accent-soft inline-block rounded-full border px-3.5 py-1 text-xs font-semibold">
         {badge}
       </span>

@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { SmoothLoad, ensureMinDuration } from "@/components/ui/smooth-load";
 import { MediaPickerField } from "@/components/admin/media-picker-field";
 
 interface SocialLink {
@@ -27,13 +29,15 @@ export default function AdminProfilePage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [addingSocial, setAddingSocial] = useState(false);
+  const [deletingSocialId, setDeletingSocialId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiClient.get("/profile");
+      const res = await apiClient.get("/profile?scope=mine");
       const p = res.data?.data;
       if (p) {
         setName(p.user?.name || "");
@@ -61,10 +65,13 @@ export default function AdminProfilePage() {
     setSaving(true);
     setError(null);
     setMessage(null);
+    const startedAt = Date.now();
     try {
       await apiClient.put("/profile", { name, headline, bio, location, phone, avatarUrl, resumeUrl });
+      await ensureMinDuration(startedAt);
       setMessage("Profile saved successfully.");
     } catch (err: any) {
+      await ensureMinDuration(startedAt);
       setError(err.response?.data?.message || "Failed to update profile.");
     } finally {
       setSaving(false);
@@ -74,6 +81,8 @@ export default function AdminProfilePage() {
   const handleAddSocial = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPlatform.trim() || !newUrl.trim()) return;
+    setAddingSocial(true);
+    setError(null);
     try {
       const res = await apiClient.post("/social-links", {
         platform: newPlatform.trim(),
@@ -87,26 +96,34 @@ export default function AdminProfilePage() {
       setNewUrl("");
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to add social link.");
+    } finally {
+      setAddingSocial(false);
     }
   };
 
   const handleDeleteSocial = async (id: string) => {
+    setDeletingSocialId(id);
+    setError(null);
     try {
       await apiClient.delete(`/social-links/${id}`);
       setSocialLinks((prev) => prev.filter((s) => s.id !== id));
     } catch {
       setError("Failed to delete social link.");
+    } finally {
+      setDeletingSocialId(null);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="py-16 text-center text-slate-500 text-sm">Loading profile settings...</div>
-    );
-  }
-
   return (
-    <div className="max-w-4xl space-y-8">
+    <SmoothLoad
+      loading={loading}
+      fallback={
+        <div className="max-w-4xl">
+          <ListSkeleton count={3} />
+        </div>
+      }
+    >
+      <div className="max-w-4xl space-y-8">
       <div className="pb-6 border-b border-slate-200">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
           Profile & Social Links
@@ -117,12 +134,12 @@ export default function AdminProfilePage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 font-medium">
+        <div className="animate-fade-up rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 font-medium">
           {error}
         </div>
       )}
       {message && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 font-medium">
+        <div className="animate-fade-up rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 font-medium">
           {message}
         </div>
       )}
@@ -206,8 +223,8 @@ export default function AdminProfilePage() {
           </div>
         </div>
 
-        <Button type="submit" size="md" disabled={saving}>
-          {saving ? "Saving..." : "Save Profile"}
+        <Button type="submit" size="md" loading={saving} loadingText="Saving...">
+          Save Profile
         </Button>
       </form>
 
@@ -230,7 +247,7 @@ export default function AdminProfilePage() {
             placeholder="https://github.com/username"
             className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none"
           />
-          <Button type="submit" size="md" className="gap-1.5">
+          <Button type="submit" size="md" loading={addingSocial} loadingText="Adding..." className="gap-1.5">
             <Plus className="h-4 w-4" />
             <span>Add Link</span>
           </Button>
@@ -258,6 +275,7 @@ export default function AdminProfilePage() {
                   type="button"
                   variant="danger"
                   size="sm"
+                  loading={deletingSocialId === link.id}
                   onClick={() => handleDeleteSocial(link.id)}
                   className="self-end sm:self-auto"
                 >
@@ -269,5 +287,6 @@ export default function AdminProfilePage() {
         )}
       </div>
     </div>
+    </SmoothLoad>
   );
 }

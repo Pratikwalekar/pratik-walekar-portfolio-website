@@ -5,11 +5,12 @@ import { Printer, Download, MapPin, Mail, Phone } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/portfolio/state-views";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 import { formatDateRange, formatSingleDate } from "@/lib/date";
 import { useSiteConfig } from "@/components/providers/site-config-provider";
 
 export default function ResumePage() {
-  const { config } = useSiteConfig();
+  const { config, portfolioIdentifier, portfolioData, loading: contextLoading } = useSiteConfig();
   const pageCfg = config.pages.resume;
 
   const [profile, setProfile] = useState<any>(null);
@@ -22,6 +23,22 @@ export default function ResumePage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadResume = useCallback(async () => {
+    if (portfolioIdentifier) {
+      if (portfolioData) {
+        setProfile(portfolioData.profile || { user: portfolioData.user });
+        setExperience(portfolioData.experience || []);
+        setEducation(portfolioData.education || []);
+        setSkills(portfolioData.skills || []);
+        setCertifications(portfolioData.certifications || []);
+        setProjects(portfolioData.projects || []);
+        setLoading(false);
+        setError(null);
+      } else if (!contextLoading) {
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
@@ -44,7 +61,7 @@ export default function ResumePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [portfolioIdentifier, portfolioData, contextLoading]);
 
   useEffect(() => {
     loadResume();
@@ -78,19 +95,19 @@ export default function ResumePage() {
         </div>
       </div>
 
-      {loading ? (
-        <LoadingState message="Building live resume from CMS..." />
-      ) : error ? (
-        <ErrorState message={error} onRetry={loadResume} />
-      ) : !hasContent ? (
-        <EmptyState
-          title="Resume is currently empty"
-          description="Use the AI Resume Import or CMS managers in the Admin Portal to populate your resume automatically."
-          ctaLabel="Import Resume in CMS"
-          ctaHref="/login"
-        />
-      ) : (
-        <div className="theme-surface border p-6 sm:p-10 shadow-sm space-y-8">
+      <SmoothLoad loading={loading} fallback={<LoadingState message="Building live resume from CMS..." />}>
+        {() =>
+          error ? (
+            <ErrorState message={error} onRetry={loadResume} />
+          ) : !hasContent ? (
+            <EmptyState
+              title="Resume is currently empty"
+              description="Use the AI Resume Import or CMS managers in the Admin Portal to populate your resume automatically."
+              ctaLabel="Import Resume in CMS"
+              ctaHref="/login"
+            />
+          ) : (
+            <div className="theme-surface border p-6 sm:p-10 shadow-sm space-y-8">
           <div className="theme-border border-b pb-6">
             <h2 className="theme-text-main text-2xl sm:text-3xl font-extrabold">
               {profile?.user?.name || config.brand.brandName}
@@ -234,8 +251,10 @@ export default function ResumePage() {
               </div>
             </section>
           )}
-        </div>
-      )}
+            </div>
+          )
+        }
+      </SmoothLoad>
     </div>
   );
 }

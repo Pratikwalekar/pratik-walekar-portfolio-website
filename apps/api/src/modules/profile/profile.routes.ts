@@ -2,42 +2,48 @@ import { Router } from "express";
 import { prisma } from "@portfolio/database";
 import { ResponseUtil } from "../../utils/api-response";
 import { authenticate } from "../../middleware/authenticate";
-import { requireSuperAdmin } from "../../middleware/authorize";
+import { requireApprovedUser } from "../../middleware/authorize";
+import { optionalAuthenticate, resolveTargetUserId } from "../../utils/tenant-scope";
 
 const router = Router();
 
-router.get("/", async (req, res, next) => {
+router.get("/", optionalAuthenticate, async (req, res, next) => {
   try {
-    const profile = await prisma.profile.findFirst({
-      include: {
-        socialLinks: { orderBy: { order: "asc" } },
-        user: { select: { name: true, email: true } }
-      }
-    });
+    const userId = await resolveTargetUserId(req);
+    const profile = userId
+      ? await prisma.profile.findUnique({
+          where: { userId },
+          include: {
+            socialLinks: { orderBy: { order: "asc" } },
+            user: { select: { id: true, name: true, email: true, username: true } }
+          }
+        })
+      : await prisma.profile.findFirst({
+          include: {
+            socialLinks: { orderBy: { order: "asc" } },
+            user: { select: { id: true, name: true, email: true, username: true } }
+          }
+        });
     return ResponseUtil.success(res, profile);
   } catch (err) {
     next(err);
   }
 });
 
-router.put("/", authenticate, requireSuperAdmin, async (req, res, next) => {
+router.put("/", authenticate, requireApprovedUser, async (req, res, next) => {
   try {
-    const user = await prisma.user.findFirst({ where: { role: "SUPER_ADMIN" } });
-    if (!user) {
-      return ResponseUtil.error(res, "Super admin user not found", 404);
-    }
-
+    const userId = req.user!.id;
     const { name, headline, bio, avatarUrl, resumeUrl, location, phone } = req.body;
 
-    if (name) {
-      await prisma.user.update({ where: { id: user.id }, data: { name } });
+    if (name && typeof name === "string" && name.trim()) {
+      await prisma.user.update({ where: { id: userId }, data: { name: name.trim() } });
     }
 
     const profile = await prisma.profile.upsert({
-      where: { userId: user.id },
+      where: { userId },
       create: {
-        userId: user.id,
-        headline: headline || "Senior Full-Stack Software Engineer",
+        userId,
+        headline: headline || "Software Engineer",
         bio: bio || "",
         avatarUrl: avatarUrl || null,
         resumeUrl: resumeUrl || null,
@@ -54,7 +60,7 @@ router.put("/", authenticate, requireSuperAdmin, async (req, res, next) => {
       },
       include: {
         socialLinks: { orderBy: { order: "asc" } },
-        user: { select: { name: true, email: true } }
+        user: { select: { id: true, name: true, email: true, username: true } }
       }
     });
 

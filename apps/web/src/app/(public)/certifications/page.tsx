@@ -5,6 +5,7 @@ import { BadgeCheck, Calendar, ExternalLink } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { SectionHeader } from "@/components/portfolio/section-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/portfolio/state-views";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 import { formatSingleDate } from "@/lib/date";
 import { useSiteConfig } from "@/components/providers/site-config-provider";
 
@@ -19,7 +20,7 @@ interface Certification {
 }
 
 export default function CertificationsPage() {
-  const { config } = useSiteConfig();
+  const { config, portfolioIdentifier, portfolioData, loading: contextLoading } = useSiteConfig();
   const pageCfg = config.pages.certifications;
 
   const [items, setItems] = useState<Certification[]>([]);
@@ -27,6 +28,17 @@ export default function CertificationsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
+    if (portfolioIdentifier) {
+      if (portfolioData) {
+        setItems(portfolioData.certifications || []);
+        setLoading(false);
+        setError(null);
+      } else if (!contextLoading) {
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
@@ -37,7 +49,7 @@ export default function CertificationsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [portfolioIdentifier, portfolioData, contextLoading]);
 
   useEffect(() => {
     loadData();
@@ -48,23 +60,24 @@ export default function CertificationsPage() {
       <SectionHeader badge={pageCfg.badge} title={pageCfg.title} description={pageCfg.description} />
 
       <div className="mt-12 sm:mt-16">
-        {loading ? (
-          <LoadingState message="Loading certifications..." />
-        ) : error ? (
-          <ErrorState message={error} onRetry={loadData} />
-        ) : items.length === 0 ? (
-          <EmptyState
-            title="No certifications added yet"
-            description="Certifications added in the CMS Admin will display here with verification links."
-            ctaLabel="Add Certifications in CMS"
-            ctaHref="/login"
-          />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {items.map((cert) => (
+        <SmoothLoad loading={loading} fallback={<LoadingState message="Loading certifications..." />}>
+          {() =>
+            error ? (
+              <ErrorState message={error} onRetry={loadData} />
+            ) : items.length === 0 ? (
+              <EmptyState
+                title="No certifications added yet"
+                description="Certifications added in the CMS Admin will display here with verification links."
+                ctaLabel="Add Certifications in CMS"
+                ctaHref="/login"
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {items.map((cert, idx) => (
               <div
                 key={cert.id}
-                className="theme-surface flex flex-col justify-between border p-6 shadow-sm"
+                style={{ animationDelay: `${idx * 65}ms` }}
+                className="animate-fade-up theme-surface theme-card-interactive flex flex-col justify-between border p-6 shadow-sm"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -107,8 +120,10 @@ export default function CertificationsPage() {
                 )}
               </div>
             ))}
-          </div>
-        )}
+              </div>
+            )
+          }
+        </SmoothLoad>
       </div>
     </div>
   );

@@ -46,6 +46,13 @@ export interface ExtractedCertification {
   url?: string;
 }
 
+export interface ExtractedAchievement {
+  title: string;
+  description: string;
+  date?: string;
+  proofUrl?: string;
+}
+
 export interface ExtractedProject {
   title: string;
   slug: string;
@@ -58,11 +65,25 @@ export interface ExtractedProject {
   featured?: boolean;
 }
 
+export interface ExtractedWebsiteCopy {
+  brandName?: string;
+  availabilityText?: string;
+  heroHeadline?: string;
+  heroSubtitle?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  recommendedThemeId?: string;
+  metrics?: { value: string; label: string }[];
+}
+
 export interface ExtractedResumeData {
   profile?: ExtractedProfile;
   skills?: ExtractedSkill[];
   experience?: ExtractedExperience[];
   education?: ExtractedEducation[];
   certifications?: ExtractedCertification[];
+  achievements?: ExtractedAchievement[];
   projects?: ExtractedProject[];
+  website?: ExtractedWebsiteCopy;
+  replaceExisting?: boolean;
 }

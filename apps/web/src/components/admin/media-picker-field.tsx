@@ -5,6 +5,8 @@ import { Upload, FolderOpen, Trash2, X, Image as ImageIcon, Video } from "lucide
 import { apiClient } from "@/lib/api-client";
 import { resolveMediaUrl } from "@/lib/site-config";
 import { Button } from "@/components/ui/button";
+import { SmoothLoad } from "@/components/ui/smooth-load";
+import { ThemeLoader } from "@/components/ui/theme-loader";
 
 export interface LocalMediaItem {
   filename: string;
@@ -128,12 +130,13 @@ export function MediaPickerField({
             type="button"
             variant="secondary"
             size="sm"
-            disabled={uploading}
+            loading={uploading}
+            loadingText="Uploading..."
             onClick={() => inputRef.current?.click()}
             className="gap-1.5"
           >
             <Upload className="h-3.5 w-3.5" />
-            <span>{uploading ? "Uploading..." : "Upload Local"}</span>
+            <span>Upload Local</span>
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={openLibrary} className="gap-1.5">
             <FolderOpen className="h-3.5 w-3.5" />
@@ -173,8 +176,8 @@ export function MediaPickerField({
 
       {/* Local Media Folder Modal */}
       {libraryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+        <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="animate-modal-pop w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900">Local Media Library</h3>
@@ -192,14 +195,22 @@ export function MediaPickerField({
             </div>
 
             <div className="flex-1 overflow-y-auto p-5">
-              {libraryLoading ? (
-                <div className="py-12 text-center text-sm text-slate-500">Loading local files...</div>
-              ) : libraryItems.length === 0 ? (
-                <div className="py-12 text-center text-sm text-slate-500">
-                  No local {acceptType === "both" ? "media" : acceptType} files uploaded yet.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <SmoothLoad
+                loading={libraryLoading}
+                fallback={
+                  <div className="py-12 flex flex-col items-center justify-center gap-2.5 text-sm text-slate-500">
+                    <ThemeLoader size="md" />
+                    <span>Loading local files...</span>
+                  </div>
+                }
+              >
+                {() =>
+                  libraryItems.length === 0 ? (
+                    <div className="py-12 text-center text-sm text-slate-500">
+                      No local {acceptType === "both" ? "media" : acceptType} files uploaded yet.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {libraryItems.map((item) => (
                     <div
                       key={item.url}
@@ -253,8 +264,10 @@ export function MediaPickerField({
                       </div>
                     </div>
                   ))}
-                </div>
-              )}
+                    </div>
+                  )
+                }
+              </SmoothLoad>
             </div>
           </div>
         </div>

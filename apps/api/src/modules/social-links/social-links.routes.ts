@@ -1,14 +1,15 @@
 import { Router } from "express";
 import { SocialLinkController } from "./social-links.controller";
 import { authenticate } from "../../middleware/authenticate";
-import { requireSuperAdmin } from "../../middleware/authorize";
+import { requireApprovedUser } from "../../middleware/authorize";
+import { optionalAuthenticate } from "../../utils/tenant-scope";
 
 const router = Router();
 
-router.get("/", SocialLinkController.getAll);
+router.get("/", optionalAuthenticate, SocialLinkController.getAll);
 router.get("/:id", SocialLinkController.getById);
-router.post("/", authenticate, requireSuperAdmin, SocialLinkController.create);
-router.put("/:id", authenticate, requireSuperAdmin, SocialLinkController.update);
-router.delete("/:id", authenticate, requireSuperAdmin, SocialLinkController.delete);
+router.post("/", authenticate, requireApprovedUser, SocialLinkController.create);
+router.put("/:id", authenticate, requireApprovedUser, SocialLinkController.update);
+router.delete("/:id", authenticate, requireApprovedUser, SocialLinkController.delete);
 
 export default router;

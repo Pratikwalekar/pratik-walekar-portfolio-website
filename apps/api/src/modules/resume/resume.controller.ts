@@ -40,7 +40,7 @@ export class ResumeController {
         throw new ApiError(HttpStatus.BAD_REQUEST, "Extracted resume payload is empty.");
       }
 
-      const summary = await ResumeService.applyToDatabase(data);
+      const summary = await ResumeService.applyToDatabase(data, req.user!.id);
       return ResponseUtil.success(
         res,
         summary,

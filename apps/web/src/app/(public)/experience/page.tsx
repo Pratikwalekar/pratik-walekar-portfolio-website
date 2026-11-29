@@ -5,6 +5,7 @@ import { Briefcase, MapPin, Calendar } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { SectionHeader } from "@/components/portfolio/section-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/portfolio/state-views";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 import { formatDateRange } from "@/lib/date";
 import { useSiteConfig } from "@/components/providers/site-config-provider";
 
@@ -20,7 +21,7 @@ interface Experience {
 }
 
 export default function ExperiencePage() {
-  const { config } = useSiteConfig();
+  const { config, portfolioIdentifier, portfolioData, loading: contextLoading } = useSiteConfig();
   const pageCfg = config.pages.experience;
 
   const [items, setItems] = useState<Experience[]>([]);
@@ -28,6 +29,17 @@ export default function ExperiencePage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
+    if (portfolioIdentifier) {
+      if (portfolioData) {
+        setItems(portfolioData.experience || []);
+        setLoading(false);
+        setError(null);
+      } else if (!contextLoading) {
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
@@ -38,7 +50,7 @@ export default function ExperiencePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [portfolioIdentifier, portfolioData, contextLoading]);
 
   useEffect(() => {
     loadData();
@@ -49,28 +61,32 @@ export default function ExperiencePage() {
       <SectionHeader badge={pageCfg.badge} title={pageCfg.title} description={pageCfg.description} />
 
       <div className="mt-12 sm:mt-16">
-        {loading ? (
-          <LoadingState message="Loading experience timeline..." />
-        ) : error ? (
-          <ErrorState message={error} onRetry={loadData} />
-        ) : items.length === 0 ? (
-          <EmptyState
-            title="No experience entries yet"
-            description="Add your work history in the CMS Admin or import it automatically with AI Resume Import."
-            ctaLabel="Manage Experience in CMS"
-            ctaHref="/login"
-          />
-        ) : (
-          <div className="relative space-y-6 sm:space-y-8 before:hidden sm:before:block before:absolute before:left-5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-300/40">
-            {items.map((exp) => {
+        <SmoothLoad loading={loading} fallback={<LoadingState message="Loading experience timeline..." />}>
+          {() =>
+            error ? (
+              <ErrorState message={error} onRetry={loadData} />
+            ) : items.length === 0 ? (
+              <EmptyState
+                title="No experience entries yet"
+                description="Add your work history in the CMS Admin or import it automatically with AI Resume Import."
+                ctaLabel="Manage Experience in CMS"
+                ctaHref="/login"
+              />
+            ) : (
+              <div className="relative space-y-6 sm:space-y-8 before:hidden sm:before:block before:absolute before:left-5 before:top-2 before:bottom-2 before:w-0.5 before:bg-[var(--border-color)]">
+            {items.map((exp, idx) => {
               const highlights = Array.isArray(exp.highlights) ? exp.highlights : [];
               return (
-                <div key={exp.id} className="relative sm:pl-14">
+                <div
+                  key={exp.id}
+                  style={{ animationDelay: `${idx * 70}ms` }}
+                  className="animate-fade-up relative sm:pl-14"
+                >
                   <span className="theme-surface theme-accent-text hidden sm:flex absolute left-2 top-6 h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm" style={{ borderColor: "var(--accent)" }}>
                     <Briefcase className="h-3 w-3" />
                   </span>
 
-                  <div className="theme-surface border p-5 sm:p-7 shadow-sm">
+                  <div className="theme-surface theme-card-interactive border p-5 sm:p-7 shadow-sm">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                       <div>
                         <h2 className="theme-text-main text-lg sm:text-xl font-bold">{exp.role}</h2>
@@ -109,8 +125,10 @@ export default function ExperiencePage() {
                 </div>
               );
             })}
-          </div>
-        )}
+              </div>
+            )
+          }
+        </SmoothLoad>
       </div>
     </div>
   );

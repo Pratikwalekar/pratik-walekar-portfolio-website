@@ -7,6 +7,22 @@ import { HttpStatus } from "../../constants/http-status";
 import { logger } from "../../utils/logger";
 import { ExtractedResumeData } from "./resume.types";
 
+function parseSafeDate(value?: string | null, fallback: Date | null = new Date()): Date | null {
+  if (!value || typeof value !== "string") return fallback;
+  const trimmed = value.trim();
+  if (!trimmed || /^(present|current|now|ongoing|n\/a)$/i.test(trimmed)) {
+    return fallback;
+  }
+  if (/^\d{4}$/.test(trimmed)) {
+    return new Date(`${trimmed}-01-01T00:00:00.000Z`);
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    return fallback;
+  }
+  return parsed;
+}
+
 export class ResumeService {
   private static getClient() {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -28,7 +44,6 @@ export class ResumeService {
 
     let extractedText = rawText ? rawText.trim() : "";
 
-    // 1. Local PDF text extraction (Bypasses slow vision encoding)
     if (fileBuffer) {
       const isPdf =
         mimeType === "application/pdf" ||
@@ -58,21 +73,36 @@ export class ResumeService {
     }
 
     const prompt = `
-You are an expert HR and Technical Resume Intelligence Parser.
-Analyze the provided resume text carefully and extract structured professional data into strict JSON format.
-Keep summaries punchy, accurate, and concise to maximize efficiency.
+You are an expert HR, Personal Branding, and Technical Resume Intelligence Parser.
+Analyze the provided resume text carefully and extract ALL structured professional data AND tailored portfolio website copy into strict JSON format.
+Fill every relevant field cleanly. If projects are not explicitly listed under a "Projects" header, infer up to 2-3 flagship initiatives from work highlights.
 
 JSON schema to return:
 {
   "profile": {
     "name": "Full Name",
     "headline": "Professional Title (e.g. Senior Full-Stack Software Architect)",
-    "bio": "Compelling 2-3 sentence executive summary",
-    "email": "Email address",
+    "bio": "Compelling 2-3 sentence executive summary in first or third person",
+    "email": "Email address or empty string",
     "phone": "Phone number or empty string",
     "location": "City, Country or Remote",
     "socialLinks": [
       { "platform": "GitHub | LinkedIn | Twitter | Portfolio", "url": "https://..." }
+    ]
+  },
+  "website": {
+    "brandName": "Short portfolio brand name derived from candidate name (e.g. Alex Morgan)",
+    "availabilityText": "Punchy availability status (e.g. Open to Senior Full-Stack & Cloud Architecture Roles)",
+    "heroHeadline": "Compelling 6-10 word portfolio hero headline tailored to candidate strengths",
+    "heroSubtitle": "2-sentence hero value proposition highlighting core stack, impact, and years of experience",
+    "seoTitle": "Candidate Name — Primary Role Portfolio",
+    "seoDescription": "Concise 1-sentence SEO meta description of candidate portfolio",
+    "recommendedThemeId": "indigo-clean | emerald-mint | amber-editorial | rose-modern | midnight-cyber | obsidian-gold",
+    "metrics": [
+      { "value": "e.g. 5+", "label": "Years Experience" },
+      { "value": "e.g. 12+", "label": "Technologies" },
+      { "value": "e.g. 4+", "label": "Key Projects" },
+      { "value": "e.g. 3", "label": "Organizations" }
     ]
   },
   "skills": [
@@ -112,6 +142,14 @@ JSON schema to return:
       "url": "Verification link or empty"
     }
   ],
+  "achievements": [
+    {
+      "title": "Award, hackathon, publication, or key recognition",
+      "description": "1-2 sentence summary of achievement and impact",
+      "date": "YYYY-MM-DD or empty",
+      "proofUrl": "Link if mentioned or empty"
+    }
+  ],
   "projects": [
     {
       "title": "Project Title",
@@ -130,8 +168,12 @@ JSON schema to return:
 Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
 `;
 
-    // Preferred fast low-latency models with fallback
-    const candidateModels = ["gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"];
+    const candidateModels = [
+      "gemini-3.1-flash-lite",
+      "gemini-3.5-flash",
+      "gemini-3.8-flash",
+      "gemini-2.5-flash"
+    ];
 
     for (const modelName of candidateModels) {
       try {
@@ -146,7 +188,7 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
           config: {
             responseMimeType: "application/json",
             temperature: 0.1,
-            maxOutputTokens: 2500,
+            maxOutputTokens: 4096,
             thinkingConfig: {
               thinkingBudget: 0
             }
@@ -157,7 +199,7 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
         const cleaned = responseText.replace(/```json/g, "").replace(/```/g, "").trim();
         const parsed: ExtractedResumeData = JSON.parse(cleaned);
 
-        logger.info(`[Gemini AI]: Resume extraction completed in record time using ${modelName}!`);
+        logger.info(`[Gemini AI]: Resume extraction completed using ${modelName}!`);
         return parsed;
       } catch (err: any) {
         logger.warn(`[Gemini AI]: Model ${modelName} encountered: ${err.message || err}. Trying next candidate...`);
@@ -175,12 +217,22 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
     throw new ApiError(HttpStatus.INTERNAL_SERVER_ERROR, "No Gemini model could process the request.");
   }
 
-  static async applyToDatabase(data: ExtractedResumeData) {
+  static async applyToDatabase(data: ExtractedResumeData, targetUserId: string) {
     return prisma.$transaction(async (tx) => {
-      // 1. Find or create SUPER_ADMIN user
-      const user = await tx.user.findFirst({ where: { role: "SUPER_ADMIN" } });
+      const user = await tx.user.findUnique({ where: { id: targetUserId } });
       if (!user) {
-        throw new ApiError(HttpStatus.NOT_FOUND, "SUPER_ADMIN user not found in database.");
+        throw new ApiError(HttpStatus.NOT_FOUND, "Authenticated user not found in database.");
+      }
+
+      if (data.replaceExisting) {
+        await Promise.all([
+          tx.skill.deleteMany({ where: { userId: user.id } }),
+          tx.experience.deleteMany({ where: { userId: user.id } }),
+          tx.education.deleteMany({ where: { userId: user.id } }),
+          tx.certification.deleteMany({ where: { userId: user.id } }),
+          tx.achievement.deleteMany({ where: { userId: user.id } }),
+          tx.project.deleteMany({ where: { userId: user.id } })
+        ]);
       }
 
       let profileResult = null;
@@ -188,10 +240,12 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
       let experienceCount = 0;
       let educationCount = 0;
       let certsCount = 0;
+      let achievementsCount = 0;
       let projectsCount = 0;
 
-      // 2. Upsert Profile
       if (data.profile) {
+        const cleanLinks = (data.profile.socialLinks || []).filter((s) => s.platform && s.url);
+
         profileResult = await tx.profile.upsert({
           where: { userId: user.id },
           create: {
@@ -201,7 +255,7 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
             location: data.profile.location || null,
             phone: data.profile.phone || null,
             socialLinks: {
-              create: (data.profile.socialLinks || []).map((s, idx) => ({
+              create: cleanLinks.map((s, idx) => ({
                 platform: s.platform,
                 url: s.url,
                 order: idx
@@ -211,12 +265,23 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
           update: {
             headline: data.profile.headline || undefined,
             bio: data.profile.bio || undefined,
-            location: data.profile.location || undefined,
-            phone: data.profile.phone || undefined
+            location: data.profile.location || null,
+            phone: data.profile.phone || null
           }
         });
 
-        // Also update User name if provided
+        if (cleanLinks.length > 0 && profileResult) {
+          await tx.socialLink.deleteMany({ where: { profileId: profileResult.id } });
+          await tx.socialLink.createMany({
+            data: cleanLinks.map((s, idx) => ({
+              profileId: profileResult!.id,
+              platform: s.platform,
+              url: s.url,
+              order: idx
+            }))
+          });
+        }
+
         if (data.profile.name) {
           await tx.user.update({
             where: { id: user.id },
@@ -225,19 +290,20 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
         }
       }
 
-      // 3. Insert Skills
       if (data.skills && data.skills.length > 0) {
         for (let i = 0; i < data.skills.length; i++) {
           const s = data.skills[i];
+          if (!s.name) continue;
           const validCat = ["FRONTEND", "BACKEND", "DEVOPS", "DATABASE", "TOOLS"].includes(s.category)
             ? (s.category as any)
             : "BACKEND";
 
           await tx.skill.create({
             data: {
+              userId: user.id,
               name: s.name,
               category: validCat,
-              proficiency: s.proficiency || 85,
+              proficiency: Math.min(100, Math.max(10, Number(s.proficiency) || 85)),
               order: i
             }
           });
@@ -245,22 +311,23 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
         }
       }
 
-      // 4. Insert Experience
       if (data.experience && data.experience.length > 0) {
         for (let i = 0; i < data.experience.length; i++) {
           const exp = data.experience[i];
-          const startDate = exp.startDate ? new Date(exp.startDate) : new Date();
-          const endDate = exp.endDate ? new Date(exp.endDate) : null;
+          if (!exp.role || !exp.company) continue;
+          const startDate = parseSafeDate(exp.startDate, new Date())!;
+          const endDate = exp.current ? null : parseSafeDate(exp.endDate, null);
 
           await tx.experience.create({
             data: {
+              userId: user.id,
               role: exp.role,
               company: exp.company,
               location: exp.location || null,
               startDate,
               endDate,
-              current: exp.current ?? (endDate === null),
-              highlights: exp.highlights || [],
+              current: exp.current ?? endDate === null,
+              highlights: Array.isArray(exp.highlights) ? exp.highlights : [],
               order: i
             }
           });
@@ -268,18 +335,19 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
         }
       }
 
-      // 5. Insert Education
       if (data.education && data.education.length > 0) {
         for (let i = 0; i < data.education.length; i++) {
           const edu = data.education[i];
-          const startDate = edu.startDate ? new Date(edu.startDate) : new Date();
-          const endDate = edu.endDate ? new Date(edu.endDate) : null;
+          if (!edu.institution || !edu.degree) continue;
+          const startDate = parseSafeDate(edu.startDate, new Date())!;
+          const endDate = parseSafeDate(edu.endDate, null);
 
           await tx.education.create({
             data: {
+              userId: user.id,
               institution: edu.institution,
               degree: edu.degree,
-              field: edu.field,
+              field: edu.field || "Computer Science",
               startDate,
               endDate,
               grade: edu.grade || null,
@@ -290,14 +358,15 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
         }
       }
 
-      // 6. Insert Certifications
       if (data.certifications && data.certifications.length > 0) {
         for (const c of data.certifications) {
+          if (!c.title || !c.issuer) continue;
           await tx.certification.create({
             data: {
+              userId: user.id,
               title: c.title,
               issuer: c.issuer,
-              issueDate: c.issueDate ? new Date(c.issueDate) : new Date(),
+              issueDate: parseSafeDate(c.issueDate, new Date())!,
               credentialId: c.credentialId || null,
               url: c.url || null
             }
@@ -306,28 +375,45 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
         }
       }
 
-      // 7. Insert Projects
+      if (data.achievements && data.achievements.length > 0) {
+        for (const a of data.achievements) {
+          if (!a.title) continue;
+          await tx.achievement.create({
+            data: {
+              userId: user.id,
+              title: a.title,
+              description: a.description || a.title,
+              date: parseSafeDate(a.date, new Date())!,
+              proofUrl: a.proofUrl || null
+            }
+          });
+          achievementsCount++;
+        }
+      }
+
       if (data.projects && data.projects.length > 0) {
         for (let i = 0; i < data.projects.length; i++) {
           const p = data.projects[i];
-          const slug = (p.slug || p.title)
+          if (!p.title) continue;
+          const baseSlug = (p.slug || p.title)
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, "-")
-            .replace(/(^-|-$)+/g, "");
+            .replace(/(^-|-$)+/g, "") || `project-${i + 1}`;
 
-          const existing = await tx.project.findUnique({ where: { slug } });
-          const finalSlug = existing ? `${slug}-${Date.now().toString().slice(-4)}` : slug;
+          const existing = await tx.project.findFirst({ where: { userId: user.id, slug: baseSlug } });
+          const finalSlug = existing ? `${baseSlug}-${Date.now().toString().slice(-4)}-${i}` : baseSlug;
 
           await tx.project.create({
             data: {
+              userId: user.id,
               title: p.title,
               slug: finalSlug,
               tagline: p.tagline || p.title,
-              description: p.description || p.tagline,
+              description: p.description || p.tagline || p.title,
               thumbnailUrl:
                 p.thumbnailUrl ||
                 "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=1200&auto=format&fit=crop",
-              techStack: p.techStack || ["TypeScript"],
+              techStack: Array.isArray(p.techStack) && p.techStack.length > 0 ? p.techStack : ["TypeScript"],
               liveUrl: p.liveUrl || null,
               githubUrl: p.githubUrl || null,
               featured: p.featured ?? true,
@@ -344,6 +430,7 @@ Return ONLY the raw JSON object. Do not wrap in markdown or backticks.
         experienceAdded: experienceCount,
         educationAdded: educationCount,
         certificationsAdded: certsCount,
+        achievementsAdded: achievementsCount,
         projectsAdded: projectsCount
       };
     });

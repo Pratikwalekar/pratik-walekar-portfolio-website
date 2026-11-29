@@ -1,11 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 import { CertificationService } from "./certifications.service";
 import { ResponseUtil } from "../../utils/api-response";
+import { resolveTargetUserId } from "../../utils/tenant-scope";
 
 export class CertificationController {
   static async getAll(req: Request, res: Response, next: NextFunction) {
     try {
-      const items = await CertificationService.getAll();
+      const userId = await resolveTargetUserId(req);
+      const items = await CertificationService.getAll(userId);
       return ResponseUtil.success(res, items);
     } catch (err) {
       next(err);
@@ -23,7 +25,7 @@ export class CertificationController {
 
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const item = await CertificationService.create(req.body);
+      const item = await CertificationService.create(req.body, req.user!.id);
       return ResponseUtil.created(res, item);
     } catch (err) {
       next(err);
@@ -32,7 +34,7 @@ export class CertificationController {
 
   static async update(req: Request, res: Response, next: NextFunction) {
     try {
-      const item = await CertificationService.update(req.params.id, req.body);
+      const item = await CertificationService.update(req.params.id, req.body, req.user!.id);
       return ResponseUtil.success(res, item, "Updated successfully");
     } catch (err) {
       next(err);
@@ -41,7 +43,7 @@ export class CertificationController {
 
   static async delete(req: Request, res: Response, next: NextFunction) {
     try {
-      await CertificationService.delete(req.params.id);
+      await CertificationService.delete(req.params.id, req.user!.id);
       return ResponseUtil.success(res, null, "Deleted successfully");
     } catch (err) {
       next(err);

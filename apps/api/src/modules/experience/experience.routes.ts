@@ -1,14 +1,15 @@
 import { Router } from "express";
 import { ExperienceController } from "./experience.controller";
 import { authenticate } from "../../middleware/authenticate";
-import { requireSuperAdmin } from "../../middleware/authorize";
+import { requireApprovedUser } from "../../middleware/authorize";
+import { optionalAuthenticate } from "../../utils/tenant-scope";
 
 const router = Router();
 
-router.get("/", ExperienceController.getAll);
+router.get("/", optionalAuthenticate, ExperienceController.getAll);
 router.get("/:id", ExperienceController.getById);
-router.post("/", authenticate, requireSuperAdmin, ExperienceController.create);
-router.put("/:id", authenticate, requireSuperAdmin, ExperienceController.update);
-router.delete("/:id", authenticate, requireSuperAdmin, ExperienceController.delete);
+router.post("/", authenticate, requireApprovedUser, ExperienceController.create);
+router.put("/:id", authenticate, requireApprovedUser, ExperienceController.update);
+router.delete("/:id", authenticate, requireApprovedUser, ExperienceController.delete);
 
 export default router;

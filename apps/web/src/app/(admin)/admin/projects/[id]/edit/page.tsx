@@ -5,7 +5,10 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 import { MediaPickerField } from "@/components/admin/media-picker-field";
+import { triggerRouteLoader } from "@/components/ui/navigation-loader";
 
 export default function EditProjectPage() {
   const router = useRouter();
@@ -78,6 +81,7 @@ export default function EditProjectPage() {
         order: Number(order)
       });
 
+      triggerRouteLoader();
       router.push("/admin/projects");
     } catch (err: any) {
       setError(
@@ -90,17 +94,16 @@ export default function EditProjectPage() {
     }
   };
 
-  if (fetching) {
-    return (
-      <div className="p-16 text-center text-slate-500">
-        <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent mb-3" />
-        <div>Loading project data...</div>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-3xl">
+    <SmoothLoad
+      loading={fetching}
+      fallback={
+        <div className="max-w-3xl">
+          <ListSkeleton count={3} />
+        </div>
+      }
+    >
+      <div className="max-w-3xl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Edit Project</h1>
@@ -231,8 +234,8 @@ export default function EditProjectPage() {
         </div>
 
         <div className="flex flex-wrap gap-3 pt-4 border-t border-slate-200">
-          <Button type="submit" size="lg" disabled={saving}>
-            {saving ? "Updating..." : "Save Changes"}
+          <Button type="submit" size="lg" loading={saving} loadingText="Updating...">
+            Save Changes
           </Button>
           <Link href="/admin/projects">
             <Button variant="secondary" size="lg">
@@ -242,5 +245,6 @@ export default function EditProjectPage() {
         </div>
       </form>
     </div>
+    </SmoothLoad>
   );
 }

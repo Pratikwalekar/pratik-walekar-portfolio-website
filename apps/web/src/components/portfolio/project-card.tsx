@@ -20,20 +20,23 @@ const FALLBACK_IMAGE =
 
 export function ProjectCard({
   project,
-  showExternalLinks = false
+  showExternalLinks = false,
+  basePath = ""
 }: {
   project: PublicProject;
   showExternalLinks?: boolean;
+  basePath?: string;
 }) {
   const stack = Array.isArray(project.techStack) ? project.techStack : [];
+  const detailHref = `${basePath}/projects/${project.slug}`;
 
   return (
-    <div className="theme-surface group flex flex-col border overflow-hidden transition-all duration-300 hover:shadow-xl">
-      <Link href={`/projects/${project.slug}`} className="theme-muted relative h-48 w-full overflow-hidden block">
+    <div className="theme-surface theme-card-interactive group flex flex-col border overflow-hidden">
+      <Link href={detailHref} className="theme-muted relative h-48 w-full overflow-hidden block">
         <img
           src={resolveMediaUrl(project.thumbnailUrl) || FALLBACK_IMAGE}
           alt={project.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
           onError={(e) => {
             (e.target as HTMLImageElement).src = FALLBACK_IMAGE;
           }}
@@ -47,7 +50,7 @@ export function ProjectCard({
 
       <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
         <div>
-          <Link href={`/projects/${project.slug}`}>
+          <Link href={detailHref}>
             <h3 className="theme-text-main text-lg sm:text-xl font-bold tracking-tight transition-colors">
               {project.title}
             </h3>
@@ -77,11 +80,11 @@ export function ProjectCard({
 
         <div className="theme-border mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-2">
           <Link
-            href={`/projects/${project.slug}`}
+            href={detailHref}
             className="theme-accent-text text-xs font-semibold inline-flex items-center gap-1 hover:underline"
           >
             <span>{showExternalLinks ? "Case Study" : "Read More"}</span>
-            <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+            <span className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1">→</span>
           </Link>
 
           {showExternalLinks && (

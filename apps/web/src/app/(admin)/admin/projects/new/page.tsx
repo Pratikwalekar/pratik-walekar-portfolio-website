@@ -6,6 +6,7 @@ import Link from "next/link";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { MediaPickerField } from "@/components/admin/media-picker-field";
+import { triggerRouteLoader } from "@/components/ui/navigation-loader";
 
 export default function NewProjectPage() {
   const router = useRouter();
@@ -59,6 +60,7 @@ export default function NewProjectPage() {
         order: Number(order)
       });
 
+      triggerRouteLoader();
       router.push("/admin/projects");
     } catch (err: any) {
       setError(
@@ -210,8 +212,8 @@ export default function NewProjectPage() {
         </div>
 
         <div className="flex flex-wrap gap-3 pt-4 border-t border-slate-200">
-          <Button type="submit" size="lg" disabled={loading}>
-            {loading ? "Publishing Project..." : "Publish to Portfolio"}
+          <Button type="submit" size="lg" loading={loading} loadingText="Publishing Project...">
+            Publish to Portfolio
           </Button>
           <Link href="/admin/projects">
             <Button variant="secondary" size="lg">

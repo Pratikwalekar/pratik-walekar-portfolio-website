@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { MailOpen, Mail, Trash2 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
+import { ListSkeleton } from "@/components/ui/skeleton";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 
 interface ContactMsg {
   id: string;
@@ -18,6 +20,7 @@ interface ContactMsg {
 export default function AdminMessagesPage() {
   const [messages, setMessages] = useState<ContactMsg[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadMessages = useCallback(async () => {
@@ -48,11 +51,14 @@ export default function AdminMessagesPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this message?")) return;
+    setDeletingId(id);
     try {
       await apiClient.delete(`/contact/${id}`);
       setMessages((prev) => prev.filter((m) => m.id !== id));
     } catch {
       setError("Could not delete message.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -71,15 +77,15 @@ export default function AdminMessagesPage() {
         </div>
       )}
 
-      {loading ? (
-        <div className="py-16 text-center text-slate-500 text-sm">Loading inbox...</div>
-      ) : messages.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-12 text-center">
-          <h3 className="text-base font-bold text-slate-800">Inbox is empty</h3>
-          <p className="mt-1 text-sm text-slate-500">Messages sent via the Contact form will appear here.</p>
-        </div>
-      ) : (
-        <div className="space-y-4">
+      <SmoothLoad loading={loading} fallback={<ListSkeleton count={3} />}>
+        {() =>
+          messages.length === 0 ? (
+            <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-12 text-center">
+              <h3 className="text-base font-bold text-slate-800">Inbox is empty</h3>
+              <p className="mt-1 text-sm text-slate-500">Messages sent via the Contact form will appear here.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -108,7 +114,12 @@ export default function AdminMessagesPage() {
                     {msg.read ? <Mail className="h-3.5 w-3.5" /> : <MailOpen className="h-3.5 w-3.5" />}
                     <span>{msg.read ? "Mark Unread" : "Mark Read"}</span>
                   </Button>
-                  <Button variant="danger" size="sm" onClick={() => handleDelete(msg.id)}>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    loading={deletingId === msg.id}
+                    onClick={() => handleDelete(msg.id)}
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -119,8 +130,10 @@ export default function AdminMessagesPage() {
               </p>
             </div>
           ))}
-        </div>
-      )}
+            </div>
+          )
+        }
+      </SmoothLoad>
     </div>
   );
 }

@@ -1,18 +1,21 @@
 import type React from "react";
 
-export type ThemeId =
-  | "indigo-clean"
-  | "emerald-mint"
-  | "amber-editorial"
-  | "rose-modern"
-  | "midnight-cyber"
-  | "obsidian-gold";
+export type ThemeId = string;
 
 export type FontStyle = "sans" | "serif" | "mono";
 export type RadiusStyle = "rounded" | "sharp" | "pill";
+export type LoaderStyle = "ring" | "orbit" | "pulse-dots" | "bars" | "square-morph";
 export type HeroBackgroundType = "none" | "image" | "video";
 export type HeroMediaType = "none" | "image" | "video";
 export type HeroLayout = "centered" | "split";
+
+export const LOADER_OPTIONS: { id: LoaderStyle; name: string; description: string }[] = [
+  { id: "ring", name: "Classic Ring", description: "Smooth circular arc spinner" },
+  { id: "orbit", name: "Dual Orbit", description: "Counter-rotating twin orbital rings" },
+  { id: "pulse-dots", name: "Pulse Dots", description: "Three rhythmic bouncing dots" },
+  { id: "bars", name: "Wave Bars", description: "Five animated equalizer bars" },
+  { id: "square-morph", name: "Diamond Morph", description: "Rotating rounded square pulse" }
+];
 
 export function resolveMediaUrl(url?: string | null): string {
   if (!url) return "";
@@ -21,9 +24,29 @@ export function resolveMediaUrl(url?: string | null): string {
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("data:")) {
     return trimmed;
   }
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
-  const apiOrigin = apiUrl.replace(/\/api\/v\d+\/?$/, "");
-  return `${apiOrigin}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
+  if (trimmed.startsWith("/uploads/") || trimmed.startsWith("uploads/")) {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
+    const apiOrigin = apiUrl.replace(/\/api\/v\d+\/?$/, "");
+    return `${apiOrigin}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
+  }
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+}
+
+export function scopePortfolioHref(basePath: string, href?: string): string {
+  const target = href || "/";
+  if (!basePath) return target;
+  if (
+    target.startsWith("http://") ||
+    target.startsWith("https://") ||
+    target.startsWith("/login") ||
+    target.startsWith("/register") ||
+    target.startsWith("/admin") ||
+    target.startsWith("/u/")
+  ) {
+    return target;
+  }
+  if (target === "/") return basePath;
+  return `${basePath}${target.startsWith("/") ? target : `/${target}`}`;
 }
 
 export interface ThemePreset {
@@ -31,6 +54,10 @@ export interface ThemePreset {
   name: string;
   description: string;
   isDark: boolean;
+  wallpaperUrl: string;
+  overlayOpacity: number;
+  fontStyle: FontStyle;
+  cardRadius: RadiusStyle;
   preview: {
     page: string;
     surface: string;
@@ -62,162 +89,186 @@ export interface ThemePreset {
 export const THEME_PRESETS: ThemePreset[] = [
   {
     id: "indigo-clean",
-    name: "Indigo Daylight",
-    description: "Crisp light slate canvas with vibrant indigo & violet accents.",
+    name: "Windows Bloom (Light)",
+    description: "Signature light Mica glass surfaces over a crisp blue Bloom wallpaper.",
     isDark: false,
-    preview: { page: "#f8fafc", surface: "#ffffff", accent: "#4f46e5", text: "#0f172a" },
+    wallpaperUrl: "/themes/windows-bloom-light.svg",
+    overlayOpacity: 42,
+    fontStyle: "sans",
+    cardRadius: "rounded",
+    preview: { page: "#e0f2fe", surface: "#ffffff", accent: "#2563eb", text: "#0f172a" },
     vars: {
-      bgPage: "#f8fafc",
-      bgSurface: "#ffffff",
-      bgMuted: "#f1f5f9",
-      bgHeader: "rgba(255, 255, 255, 0.88)",
+      bgPage: "#eef4ff",
+      bgSurface: "rgba(255, 255, 255, 0.84)",
+      bgMuted: "rgba(241, 245, 249, 0.86)",
+      bgHeader: "rgba(255, 255, 255, 0.78)",
       textMain: "#0f172a",
       textMuted: "#475569",
-      borderColor: "#e2e8f0",
-      accent: "#4f46e5",
-      accentHover: "#4338ca",
+      borderColor: "rgba(203, 213, 225, 0.85)",
+      accent: "#2563eb",
+      accentHover: "#1d4ed8",
       onAccent: "#ffffff",
-      accentSoft: "#eef2ff",
-      accentText: "#4338ca",
-      accentBorder: "#c7d2fe",
-      heroFrom: "rgba(238, 242, 255, 0.85)",
-      heroVia: "#ffffff",
-      heroTo: "#f8fafc",
-      ctaFrom: "#4f46e5",
-      ctaTo: "#6d28d9"
+      accentSoft: "rgba(219, 234, 254, 0.85)",
+      accentText: "#1d4ed8",
+      accentBorder: "#93c5fd",
+      heroFrom: "rgba(224, 242, 254, 0.72)",
+      heroVia: "rgba(255, 255, 255, 0.55)",
+      heroTo: "rgba(238, 244, 255, 0.72)",
+      ctaFrom: "#2563eb",
+      ctaTo: "#4f46e5"
+    }
+  },
+  {
+    id: "midnight-cyber",
+    name: "Windows Bloom (Dark)",
+    description: "Deep midnight Acrylic glass with glowing cyan Bloom petals.",
+    isDark: true,
+    wallpaperUrl: "/themes/windows-bloom-dark.svg",
+    overlayOpacity: 36,
+    fontStyle: "sans",
+    cardRadius: "rounded",
+    preview: { page: "#071327", surface: "#0f172a", accent: "#38bdf8", text: "#f8fafc" },
+    vars: {
+      bgPage: "#020617",
+      bgSurface: "rgba(15, 23, 42, 0.78)",
+      bgMuted: "rgba(30, 41, 59, 0.82)",
+      bgHeader: "rgba(10, 18, 36, 0.8)",
+      textMain: "#f8fafc",
+      textMuted: "#cbd5e1",
+      borderColor: "rgba(56, 189, 248, 0.22)",
+      accent: "#0ea5e9",
+      accentHover: "#0284c7",
+      onAccent: "#ffffff",
+      accentSoft: "rgba(14, 165, 233, 0.16)",
+      accentText: "#38bdf8",
+      accentBorder: "rgba(56, 189, 248, 0.38)",
+      heroFrom: "rgba(14, 165, 233, 0.14)",
+      heroVia: "rgba(7, 19, 39, 0.55)",
+      heroTo: "rgba(2, 6, 23, 0.7)",
+      ctaFrom: "#0284c7",
+      ctaTo: "#4338ca"
     }
   },
   {
     id: "emerald-mint",
-    name: "Emerald Studio",
-    description: "Fresh modern studio palette with rich emerald and deep teal.",
+    name: "Captured Motion",
+    description: "Fluid emerald & teal ribbons with airy frosted studio cards.",
     isDark: false,
-    preview: { page: "#f6fbf9", surface: "#ffffff", accent: "#059669", text: "#064e3b" },
+    wallpaperUrl: "/themes/captured-motion.svg",
+    overlayOpacity: 40,
+    fontStyle: "sans",
+    cardRadius: "rounded",
+    preview: { page: "#d1fae5", surface: "#ffffff", accent: "#059669", text: "#064e3b" },
     vars: {
-      bgPage: "#f6fbf9",
-      bgSurface: "#ffffff",
-      bgMuted: "#ecfdf5",
-      bgHeader: "rgba(255, 255, 255, 0.9)",
+      bgPage: "#ecfdf5",
+      bgSurface: "rgba(255, 255, 255, 0.84)",
+      bgMuted: "rgba(236, 253, 245, 0.88)",
+      bgHeader: "rgba(255, 255, 255, 0.8)",
       textMain: "#0f172a",
       textMuted: "#475569",
-      borderColor: "#d1fae5",
+      borderColor: "rgba(167, 243, 208, 0.9)",
       accent: "#059669",
       accentHover: "#047857",
       onAccent: "#ffffff",
-      accentSoft: "#ecfdf5",
+      accentSoft: "rgba(209, 250, 229, 0.85)",
       accentText: "#047857",
-      accentBorder: "#a7f3d0",
+      accentBorder: "#6ee7b7",
       heroFrom: "rgba(209, 250, 229, 0.65)",
-      heroVia: "#ffffff",
-      heroTo: "#f6fbf9",
+      heroVia: "rgba(255, 255, 255, 0.55)",
+      heroTo: "rgba(236, 253, 245, 0.7)",
       ctaFrom: "#059669",
       ctaTo: "#0f766e"
     }
   },
   {
     id: "amber-editorial",
-    name: "Warm Editorial",
-    description: "Warm stone paper canvas with terracotta and amber accents.",
+    name: "Sunrise Horizon",
+    description: "Warm golden-hour horizon wallpaper paired with editorial serif typography.",
     isDark: false,
-    preview: { page: "#faf7f2", surface: "#ffffff", accent: "#d97706", text: "#1c1917" },
+    wallpaperUrl: "/themes/sunrise-horizon.svg",
+    overlayOpacity: 42,
+    fontStyle: "serif",
+    cardRadius: "rounded",
+    preview: { page: "#fde68a", surface: "#fffdf9", accent: "#d97706", text: "#1c1917" },
     vars: {
-      bgPage: "#faf7f2",
-      bgSurface: "#ffffff",
-      bgMuted: "#f5f0e6",
-      bgHeader: "rgba(250, 247, 242, 0.9)",
+      bgPage: "#fef7e6",
+      bgSurface: "rgba(255, 253, 249, 0.86)",
+      bgMuted: "rgba(254, 243, 199, 0.65)",
+      bgHeader: "rgba(255, 251, 240, 0.82)",
       textMain: "#1c1917",
       textMuted: "#57534e",
-      borderColor: "#e7e0d3",
+      borderColor: "rgba(231, 216, 185, 0.9)",
       accent: "#d97706",
       accentHover: "#b45309",
       onAccent: "#ffffff",
-      accentSoft: "#fef3c7",
+      accentSoft: "rgba(254, 243, 199, 0.9)",
       accentText: "#b45309",
-      accentBorder: "#fde68a",
-      heroFrom: "rgba(254, 243, 199, 0.6)",
-      heroVia: "#fffdf9",
-      heroTo: "#faf7f2",
+      accentBorder: "#fcd34d",
+      heroFrom: "rgba(254, 243, 199, 0.65)",
+      heroVia: "rgba(255, 253, 249, 0.5)",
+      heroTo: "rgba(254, 247, 230, 0.7)",
       ctaFrom: "#d97706",
-      ctaTo: "#c2410c"
+      ctaTo: "#b45309"
     }
   },
   {
     id: "rose-modern",
-    name: "Rose Minimal",
-    description: "Clean modern aesthetic with crisp rose and magenta highlights.",
+    name: "Flow Pastels",
+    description: "Soft flowing silk waves with pill-shaped buttons and rose accents.",
     isDark: false,
-    preview: { page: "#fff9fb", surface: "#ffffff", accent: "#e11d48", text: "#18181b" },
+    wallpaperUrl: "/themes/flow-pastels.svg",
+    overlayOpacity: 42,
+    fontStyle: "sans",
+    cardRadius: "pill",
+    preview: { page: "#ffe4e6", surface: "#ffffff", accent: "#e11d48", text: "#18181b" },
     vars: {
-      bgPage: "#fdf8fa",
-      bgSurface: "#ffffff",
-      bgMuted: "#f4f4f5",
-      bgHeader: "rgba(255, 255, 255, 0.88)",
+      bgPage: "#fff5f7",
+      bgSurface: "rgba(255, 255, 255, 0.84)",
+      bgMuted: "rgba(255, 241, 242, 0.88)",
+      bgHeader: "rgba(255, 255, 255, 0.8)",
       textMain: "#18181b",
       textMuted: "#52525b",
-      borderColor: "#e4e4e7",
+      borderColor: "rgba(254, 205, 211, 0.9)",
       accent: "#e11d48",
       accentHover: "#be123c",
       onAccent: "#ffffff",
-      accentSoft: "#ffe4e6",
+      accentSoft: "rgba(255, 228, 230, 0.9)",
       accentText: "#be123c",
-      accentBorder: "#fecdd3",
+      accentBorder: "#fda4af",
       heroFrom: "rgba(255, 228, 230, 0.65)",
-      heroVia: "#ffffff",
-      heroTo: "#fdf8fa",
+      heroVia: "rgba(255, 255, 255, 0.55)",
+      heroTo: "rgba(255, 245, 247, 0.7)",
       ctaFrom: "#e11d48",
       ctaTo: "#9333ea"
     }
   },
   {
-    id: "midnight-cyber",
-    name: "Midnight Cyber",
-    description: "Deep dark slate interface with electric cyan & indigo glow.",
-    isDark: true,
-    preview: { page: "#020617", surface: "#0f172a", accent: "#06b6d4", text: "#f8fafc" },
-    vars: {
-      bgPage: "#020617",
-      bgSurface: "#0f172a",
-      bgMuted: "#1e293b",
-      bgHeader: "rgba(15, 23, 42, 0.88)",
-      textMain: "#f8fafc",
-      textMuted: "#94a3b8",
-      borderColor: "#1e293b",
-      accent: "#06b6d4",
-      accentHover: "#0891b2",
-      onAccent: "#020617",
-      accentSoft: "rgba(6, 182, 212, 0.14)",
-      accentText: "#22d3ee",
-      accentBorder: "rgba(34, 211, 238, 0.35)",
-      heroFrom: "rgba(6, 182, 212, 0.14)",
-      heroVia: "#0b1120",
-      heroTo: "#020617",
-      ctaFrom: "#0891b2",
-      ctaTo: "#4f46e5"
-    }
-  },
-  {
     id: "obsidian-gold",
-    name: "Obsidian Gold",
-    description: "Luxury dark charcoal theme with warm brushed gold accents.",
+    name: "Glow Midnight",
+    description: "Luminous brushed-gold orb wallpaper with crisp obsidian glass cards.",
     isDark: true,
+    wallpaperUrl: "/themes/glow-midnight.svg",
+    overlayOpacity: 34,
+    fontStyle: "sans",
+    cardRadius: "sharp",
     preview: { page: "#09090b", surface: "#18181b", accent: "#f59e0b", text: "#fafafa" },
     vars: {
       bgPage: "#09090b",
-      bgSurface: "#18181b",
-      bgMuted: "#27272a",
-      bgHeader: "rgba(24, 24, 27, 0.88)",
+      bgSurface: "rgba(24, 24, 27, 0.8)",
+      bgMuted: "rgba(39, 39, 42, 0.84)",
+      bgHeader: "rgba(15, 15, 18, 0.82)",
       textMain: "#fafafa",
-      textMuted: "#a1a1aa",
-      borderColor: "#27272a",
+      textMuted: "#d4d4d8",
+      borderColor: "rgba(245, 158, 11, 0.25)",
       accent: "#f59e0b",
       accentHover: "#d97706",
       onAccent: "#09090b",
-      accentSoft: "rgba(245, 158, 11, 0.14)",
+      accentSoft: "rgba(245, 158, 11, 0.16)",
       accentText: "#fbbf24",
-      accentBorder: "rgba(251, 191, 36, 0.35)",
-      heroFrom: "rgba(245, 158, 11, 0.12)",
-      heroVia: "#111113",
-      heroTo: "#09090b",
+      accentBorder: "rgba(251, 191, 36, 0.38)",
+      heroFrom: "rgba(245, 158, 11, 0.14)",
+      heroVia: "rgba(17, 17, 19, 0.55)",
+      heroTo: "rgba(9, 9, 11, 0.72)",
       ctaFrom: "#d97706",
       ctaTo: "#92400e"
     }
@@ -241,6 +292,7 @@ export interface SiteConfig {
     customAccentColor: string;
     fontStyle: FontStyle;
     cardRadius: RadiusStyle;
+    loaderStyle: LoaderStyle;
     pageBackgroundImageUrl: string;
     pageBackgroundOverlay: number;
     pageBackgroundFixed: boolean;
@@ -348,8 +400,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     customAccentColor: "",
     fontStyle: "sans",
     cardRadius: "rounded",
-    pageBackgroundImageUrl: "",
-    pageBackgroundOverlay: 82,
+    loaderStyle: "ring",
+    pageBackgroundImageUrl: "/themes/windows-bloom-light.svg",
+    pageBackgroundOverlay: 42,
     pageBackgroundFixed: true
   },
   brand: {
@@ -479,8 +532,75 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   }
 };
 
-export function getThemePreset(themeId?: string): ThemePreset {
-  return THEME_PRESETS.find((t) => t.id === themeId) || THEME_PRESETS[0];
+export function mapDbThemeToPreset(dbTheme: any): ThemePreset {
+  const vars = dbTheme.vars || {};
+  return {
+    id: dbTheme.slug,
+    name: dbTheme.name,
+    description: dbTheme.description || "",
+    isDark: Boolean(dbTheme.isDark),
+    wallpaperUrl: dbTheme.wallpaperUrl || "/themes/windows-bloom-light.svg",
+    overlayOpacity: Number(dbTheme.overlayOpacity ?? 42),
+    fontStyle: (dbTheme.fontStyle as FontStyle) || "sans",
+    cardRadius: (dbTheme.cardRadius as RadiusStyle) || "rounded",
+    preview: {
+      page: vars.bgPage || (dbTheme.isDark ? "#020617" : "#f8fafc"),
+      surface: vars.bgSurface || (dbTheme.isDark ? "#0f172a" : "#ffffff"),
+      accent: vars.accent || "#2563eb",
+      text: vars.textMain || (dbTheme.isDark ? "#f8fafc" : "#0f172a")
+    },
+    vars: {
+      bgPage: vars.bgPage || "#eef4ff",
+      bgSurface: vars.bgSurface || "rgba(255, 255, 255, 0.84)",
+      bgMuted: vars.bgMuted || "rgba(241, 245, 249, 0.86)",
+      bgHeader: vars.bgHeader || "rgba(255, 255, 255, 0.78)",
+      textMain: vars.textMain || "#0f172a",
+      textMuted: vars.textMuted || "#475569",
+      borderColor: vars.borderColor || "rgba(203, 213, 225, 0.85)",
+      accent: vars.accent || "#2563eb",
+      accentHover: vars.accentHover || vars.accent || "#1d4ed8",
+      onAccent: vars.onAccent || "#ffffff",
+      accentSoft: vars.accentSoft || "rgba(219, 234, 254, 0.85)",
+      accentText: vars.accentText || vars.accent || "#1d4ed8",
+      accentBorder: vars.accentBorder || "#93c5fd",
+      heroFrom: vars.heroFrom || "rgba(224, 242, 254, 0.72)",
+      heroVia: vars.heroVia || "rgba(255, 255, 255, 0.55)",
+      heroTo: vars.heroTo || "rgba(238, 244, 255, 0.72)",
+      ctaFrom: vars.ctaFrom || vars.accent || "#2563eb",
+      ctaTo: vars.ctaTo || vars.accentHover || "#4f46e5"
+    }
+  };
+}
+
+export function getThemePreset(themeId?: string, extraThemes?: ThemePreset[]): ThemePreset {
+  const pool = extraThemes && extraThemes.length > 0 ? extraThemes : THEME_PRESETS;
+  return (
+    pool.find((t) => t.id === themeId) ||
+    THEME_PRESETS.find((t) => t.id === themeId) ||
+    pool[0] ||
+    THEME_PRESETS[0]
+  );
+}
+
+export function applyThemePresetToConfig(
+  config: SiteConfig,
+  themeId: ThemeId,
+  extraThemes?: ThemePreset[]
+): SiteConfig {
+  const preset = getThemePreset(themeId, extraThemes);
+  return {
+    ...config,
+    theme: {
+      ...config.theme,
+      themeId: preset.id,
+      customAccentColor: "",
+      fontStyle: preset.fontStyle,
+      cardRadius: preset.cardRadius,
+      pageBackgroundImageUrl: preset.wallpaperUrl,
+      pageBackgroundOverlay: preset.overlayOpacity,
+      pageBackgroundFixed: true
+    }
+  };
 }
 
 export function mergeSiteConfig(rawConfig?: any, legacyGeneral?: any): SiteConfig {
@@ -525,8 +645,11 @@ export function mergeSiteConfig(rawConfig?: any, legacyGeneral?: any): SiteConfi
   return merged;
 }
 
-export function getThemeCssVariables(config: SiteConfig): React.CSSProperties {
-  const preset = getThemePreset(config.theme.themeId);
+export function getThemeCssVariables(
+  config: SiteConfig,
+  extraThemes?: ThemePreset[]
+): React.CSSProperties {
+  const preset = getThemePreset(config.theme.themeId, extraThemes);
   const v = preset.vars;
   const customHex = config.theme.customAccentColor?.trim();
   const hasCustom = /^#[0-9a-fA-F]{6}$/.test(customHex);

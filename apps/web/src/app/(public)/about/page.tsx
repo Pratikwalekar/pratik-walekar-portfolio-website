@@ -7,9 +7,10 @@ import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/portfolio/section-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/portfolio/state-views";
+import { SmoothLoad } from "@/components/ui/smooth-load";
 import { formatSingleDate } from "@/lib/date";
 import { useSiteConfig } from "@/components/providers/site-config-provider";
-import { resolveMediaUrl } from "@/lib/site-config";
+import { resolveMediaUrl, scopePortfolioHref } from "@/lib/site-config";
 
 interface SocialLink {
   id: string;
@@ -44,7 +45,7 @@ interface Achievement {
 }
 
 export default function AboutPage() {
-  const { config } = useSiteConfig();
+  const { config, portfolioIdentifier, portfolioData, basePath, loading: contextLoading } = useSiteConfig();
   const pageCfg = config.pages.about;
 
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -54,6 +55,19 @@ export default function AboutPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
+    if (portfolioIdentifier) {
+      if (portfolioData) {
+        setProfile(portfolioData.profile || { headline: "", bio: "", user: portfolioData.user });
+        setSkills(portfolioData.skills || []);
+        setAchievements(portfolioData.achievements || []);
+        setLoading(false);
+        setError(null);
+      } else if (!contextLoading) {
+        setLoading(false);
+      }
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
@@ -70,7 +84,7 @@ export default function AboutPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [portfolioIdentifier, portfolioData, contextLoading]);
 
   useEffect(() => {
     loadData();
@@ -88,19 +102,19 @@ export default function AboutPage() {
       <SectionHeader badge={pageCfg.badge} title={pageCfg.title} description={pageCfg.description} />
 
       <div className="mt-12 sm:mt-16">
-        {loading ? (
-          <LoadingState message="Loading profile details..." />
-        ) : error ? (
-          <ErrorState message={error} onRetry={loadData} />
-        ) : !profile && skills.length === 0 && achievements.length === 0 ? (
-          <EmptyState
-            title="Profile not configured yet"
-            description="Sign in to the CMS Admin to add your profile bio, skills, and achievements—or import them automatically from your resume."
-            ctaLabel="Configure Profile in CMS"
-            ctaHref="/login"
-          />
-        ) : (
-          <div className="space-y-12">
+        <SmoothLoad loading={loading} fallback={<LoadingState message="Loading profile details..." />}>
+          {() =>
+            error ? (
+              <ErrorState message={error} onRetry={loadData} />
+            ) : !profile && skills.length === 0 && achievements.length === 0 ? (
+              <EmptyState
+                title="Profile not configured yet"
+                description="Sign in to the CMS Admin to add your profile bio, skills, and achievements—or import them automatically from your resume."
+                ctaLabel="Configure Profile in CMS"
+                ctaHref="/login"
+              />
+            ) : (
+              <div className="space-y-12">
             {profile && (
               <div className="theme-surface border p-6 sm:p-10 shadow-sm">
                 <div className="flex flex-col md:flex-row gap-6 sm:gap-8 items-start">
@@ -164,7 +178,7 @@ export default function AboutPage() {
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       ))}
-                      <Link href="/contact">
+                      <Link href={scopePortfolioHref(basePath, "/contact")}>
                         <Button size="sm">Contact Me</Button>
                       </Link>
                     </div>
@@ -214,11 +228,12 @@ export default function AboutPage() {
                 <h2 className="theme-text-main text-2xl font-extrabold tracking-tight mb-6">
                   {pageCfg.achievementsHeading || "Key Achievements"}
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {achievements.map((ach) => (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {achievements.map((ach, idx) => (
                     <div
                       key={ach.id}
-                      className="theme-surface border p-6 shadow-sm flex flex-col justify-between"
+                      style={{ animationDelay: `${idx * 70}ms` }}
+                      className="animate-fade-up theme-surface theme-card-interactive border p-6 shadow-sm flex flex-col justify-between"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-3">
@@ -248,8 +263,10 @@ export default function AboutPage() {
                 </div>
               </section>
             )}
-          </div>
-        )}
+              </div>
+            )
+          }
+        </SmoothLoad>
       </div>
     </div>
   );
